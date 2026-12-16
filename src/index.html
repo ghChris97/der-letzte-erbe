@@ -2367,19 +2367,19 @@ function timelineDetail(id){
 }
 /* Überwachungskameras in der Haustechnik */
 const CAMS = [
-  { id:"terrasse", box:[[63,40,16,60,"Tobias v. Falkenried"],[28,31,10.5,36,"Maximilian v. Falkenried"]], img:"img/k_terrasse.jpg", cam:"CAM 1 · TERRASSE", from:"20:44:05", to:"20:58:40", t:"Terrasse 20:44–20:58",
+  { id:"terrasse", box:[[63,40,16,60,"Tobias"],[28,31,10.5,36,"M. v. Falkenried"]], img:"img/k_terrasse.jpg", cam:"CAM 1 · TERRASSE", from:"20:44:05", to:"20:58:40", t:"Terrasse 20:44–20:58",
     txt:"Tobias von Falkenried raucht auf der Terrasse und schaut auf sein Handy. Drinnen sitzt nur noch sein Onkel am Tisch. Um 20:45 steht er auf und geht Richtung Archiv. Um 20:58 geht Tobias wieder hinein.",
     zoom:{ x:28, y:60, z:1.8, mark:[12, 50, 19, 38] }, after:"Vergrößert, durch die Glastür: Am Esstisch ist ein Platz leer. Über der Lehne hängt ein gemustertes Seidentuch, das von Clara Weiß. Von 20:44 bis 20:52 sitzt sie nicht am Tisch." },
-  { id:"auto", box:[[25,35,27,36,"Fahrzeug · Halterin Dr. H. Dorn"]], img:"img/k_auto.jpg", cam:"CAM 2 · EINFAHRT", from:"20:30:00", to:"20:33:30", t:"Einfahrt 20:30–20:33",
+  { id:"auto", box:[[25,35,27,36,"Wagen · Dr. H. Dorn"]], img:"img/k_auto.jpg", cam:"CAM 2 · EINFAHRT", from:"20:30:00", to:"20:33:30", t:"Einfahrt 20:30–20:33",
     txt:"Der alte Mercedes von Dr. Helena Dorn steht in der Einfahrt. Niemand kommt, niemand steigt ein." },
-  { id:"mair", box:[[63.5,36,8,35,"Benedikt Mair"],[27,51,49,48,"Fahrzeug · Halterin Dr. H. Dorn"]], img:"img/k_mair.jpg", cam:"CAM 2 · EINFAHRT", from:"20:34:10", to:"20:52:20", t:"Einfahrt 20:34–20:52",
+  { id:"mair", box:[[63.5,36,8,35,"Benedikt Mair"],[27,51,49,48,"Wagen · Dr. H. Dorn"]], img:"img/k_mair.jpg", cam:"CAM 2 · EINFAHRT", from:"20:34:10", to:"20:52:20", t:"Einfahrt 20:34–20:52",
     txt:"Notar Mair steht am Hoftor, das Handy am Ohr, und geht auf und ab. Erst um 20:52 geht er wieder hinein. Der Wagen von Dr. Dorn steht noch immer da." },
-  { id:"flur", box:[[77,35,9,38,"Clara Weiß"],[18,51,22,34,"Fahrzeug · Halterin Dr. H. Dorn"]], img:"img/k_flur.jpg", cam:"CAM 2 · EINFAHRT", from:"20:44:20", to:"20:50:40", t:"Flurfenster 20:44–20:50",
+  { id:"flur", box:[[77,35,9,38,"Clara Weiß"],[18,51,22,34,"Wagen · Dr. H. Dorn"]], img:"img/k_flur.jpg", cam:"CAM 2 · EINFAHRT", from:"20:44:20", to:"20:50:40", t:"Flurfenster 20:44–20:50",
     txt:"Durch das erleuchtete Fenster neben der Haustür: Clara Weiß steht im Flur, das Handy am Ohr. Sie telefoniert sechs Minuten." },
   { id:"mantel", img:"img/k_mantel.jpg", cam:"CAM 2 · EINFAHRT", from:"21:01:40", to:"21:02:30", t:"Einfahrt 21:02",
     txt:"Eine Frau im langen dunklen Mantel, die Kapuze auf, kommt an der Seitentür vorbei und geht auf den geparkten Wagen zu. Das System erkennt ihr Gesicht nicht, aber den Wagen: Halterin Dr. Helena Dorn. Um 21:02 fährt der Mercedes los.",
-    box:[[57.4,43.5,8.2,46,"Person · nicht erkannt"],[25,35,27,36,"Fahrzeug · Halterin Dr. H. Dorn"]] },
-  { id:"taxi", box:[[62.5,41,18.5,43,"Clara Weiß"],[24,46,37,53,"Taxi"],[3,11,40,20,"Fahrzeug Dr. H. Dorn · nicht mehr im Bild"]], img:"img/k_taxi.jpg", cam:"CAM 2 · EINFAHRT", from:"21:06:10", to:"21:06:50", t:"Einfahrt 21:06",
+    box:[[57.4,43.5,8.2,46,"Person · ???"],[25,35,27,36,"Wagen · Dr. H. Dorn"]] },
+  { id:"taxi", box:[[62.5,41,18.5,43,"Clara Weiß"],[3,11,40,20,"Wagen Dr. H. Dorn · weg"]], img:"img/k_taxi.jpg", cam:"CAM 2 · EINFAHRT", from:"21:06:10", to:"21:06:50", t:"Einfahrt 21:06",
     txt:"Ein Taxi hält. Clara Weiß kommt aus dem Haus, zieht im Gehen ihren Mantel an und steigt ein. Der Mercedes von Dr. Dorn steht nicht mehr da." }
 ];
 function camsSeen(){ const r = "r" + (S.resetAt || 0); return (DEV.cams && DEV.cams.r === r) ? DEV.cams.ids : []; }
@@ -2388,7 +2388,7 @@ function camList(){ const seen = camsSeen();
 function playCam(id){
   const c = CAMS.find(x => x.id === id); const r = "r" + (S.resetAt || 0);
   sheet(`<div class="kind">Haustechnik · Überwachungskamera</div>
-    <div class="cctv" id="cctv" style="--ox:${c.zoom ? c.zoom.x : 50}%;--oy:${c.zoom ? c.zoom.y : 50}%;--z:${c.zoom ? c.zoom.z : 1}"><div class="cimg" style="background-image:url('${c.img}')"></div><div class="cbx">${(c.box || []).map(b => `<div class="cbox${/nicht erkannt/.test(b[4]) ? " unk" : ""}${/nicht mehr/.test(b[4]) ? " gone" : ""}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"><span><i style="--n:${b[4].length + 2}">&gt; ${esc(b[4])}</i><em>${/nicht mehr/.test(b[4]) ? "ABGEFAHREN 21:02:31" : /nicht erkannt/.test(b[4]) ? "MATCH ??%" : (/^(Fahrzeug|Taxi)/.test(b[4]) ? "KENNZ. MATCH 99%" : "FACE ID " + (93 + b[4].length % 6) + "%")}</em></span></div>`).join("")}</div>${c.zoom ? `<div class="mark" style="left:${c.zoom.mark[0]}%;top:${c.zoom.mark[1]}%;width:${c.zoom.mark[2]}%;height:${c.zoom.mark[3]}%"></div>` : ""}<div class="noise"></div><div class="scan"></div>
+    <div class="cctv" id="cctv" style="--ox:${c.zoom ? c.zoom.x : 50}%;--oy:${c.zoom ? c.zoom.y : 50}%;--z:${c.zoom ? c.zoom.z : 1}"><div class="cimg" style="background-image:url('${c.img}')"></div><div class="cbx">${(c.box || []).map(b => `<div class="cbox${/\?\?\?/.test(b[4]) ? " unk" : ""}${/ weg$/.test(b[4]) ? " gone" : ""}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"><span><i style="--n:${b[4].length + 2}">&gt; ${esc(b[4])}</i></span></div>`).join("")}</div>${c.zoom ? `<div class="mark" style="left:${c.zoom.mark[0]}%;top:${c.zoom.mark[1]}%;width:${c.zoom.mark[2]}%;height:${c.zoom.mark[3]}%"></div>` : ""}<div class="noise"></div><div class="scan"></div>
       <div class="osd"><span>${esc(c.cam)}</span><span class="rec">REC</span></div><div class="osd2" id="camTs">19.12.2026 ${c.from}</div></div>
     <p id="camTx" style="min-height:3em;margin-top:10px;color:var(--muted)">Aufnahme läuft …</p>
     <div class="grid2"><button class="btn" id="camAgain" style="margin:0">↺ Nochmal</button><button class="btn primary" data-close style="margin:0">Schließen</button></div>`);
