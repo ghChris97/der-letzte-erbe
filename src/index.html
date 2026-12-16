@@ -211,6 +211,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
   background:linear-gradient(var(--g),var(--g)) 0 0/12px 2px,linear-gradient(var(--g),var(--g)) 0 0/2px 12px,linear-gradient(var(--g),var(--g)) 100% 0/12px 2px,linear-gradient(var(--g),var(--g)) 100% 0/2px 12px,
   linear-gradient(var(--g),var(--g)) 0 100%/12px 2px,linear-gradient(var(--g),var(--g)) 0 100%/2px 12px,linear-gradient(var(--g),var(--g)) 100% 100%/12px 2px,linear-gradient(var(--g),var(--g)) 100% 100%/2px 12px,#39ff6a06;
   background-repeat:no-repeat;outline:1px dashed #39ff6a55;box-shadow:0 0 10px #39ff6a44 inset}
+.cctv .cbox.gone{--g:#ffb13d;background:none;outline:none;box-shadow:none}.cctv .cbox.gone span{bottom:auto;top:0}
+.cctv .cbox:nth-child(3),.cctv .cbox:nth-child(3) span i{animation-delay:2.1s}.cctv .cbox:nth-child(3) span em{animation-delay:3.2s}
 .cctv .cbox.unk{--g:#ff4a3d;outline-color:#ff4a3d66;background-color:#ff4a3d08;box-shadow:0 0 10px #ff4a3d44 inset}
 .cctv .cbox span{position:absolute;left:0;bottom:calc(100% + 3px);white-space:nowrap;font-family:var(--font-mono);font-size:9px;line-height:1.25;color:var(--g);text-shadow:0 0 4px var(--g),0 0 1px #000;background:#000a;padding:2px 4px}
 .cctv .cbox span i{font-style:normal;display:block;overflow:hidden;width:0;animation:ctype .9s 1.3s steps(var(--n)) forwards}
@@ -2377,8 +2379,8 @@ const CAMS = [
   { id:"mantel", img:"img/k_mantel.jpg", cam:"CAM 2 · EINFAHRT", from:"21:01:40", to:"21:02:30", t:"Einfahrt 21:02",
     txt:"Eine Frau im langen dunklen Mantel, die Kapuze auf, kommt an der Seitentür vorbei und geht auf den geparkten Wagen zu. Das System erkennt ihr Gesicht nicht, aber den Wagen: Halterin Dr. Helena Dorn. Um 21:02 fährt der Mercedes los.",
     box:[[57.4,43.5,8.2,46,"Person · nicht erkannt"],[25,35,27,36,"Fahrzeug · Halterin Dr. H. Dorn"]] },
-  { id:"taxi", box:[[62.5,41,18.5,43,"Clara Weiß"],[24,46,37,53,"Taxi"]], img:"img/k_taxi.jpg", cam:"CAM 2 · EINFAHRT", from:"21:06:10", to:"21:06:50", t:"Einfahrt 21:06",
-    txt:"Ein Taxi hält. Clara Weiß kommt aus dem Haus, zieht im Gehen ihren Mantel an und steigt ein." }
+  { id:"taxi", box:[[62.5,41,18.5,43,"Clara Weiß"],[24,46,37,53,"Taxi"],[3,11,40,20,"Fahrzeug Dr. H. Dorn · nicht mehr im Bild"]], img:"img/k_taxi.jpg", cam:"CAM 2 · EINFAHRT", from:"21:06:10", to:"21:06:50", t:"Einfahrt 21:06",
+    txt:"Ein Taxi hält. Clara Weiß kommt aus dem Haus, zieht im Gehen ihren Mantel an und steigt ein. Der Mercedes von Dr. Dorn steht nicht mehr da." }
 ];
 function camsSeen(){ const r = "r" + (S.resetAt || 0); return (DEV.cams && DEV.cams.r === r) ? DEV.cams.ids : []; }
 function camList(){ const seen = camsSeen();
@@ -2386,7 +2388,7 @@ function camList(){ const seen = camsSeen();
 function playCam(id){
   const c = CAMS.find(x => x.id === id); const r = "r" + (S.resetAt || 0);
   sheet(`<div class="kind">Haustechnik · Überwachungskamera</div>
-    <div class="cctv" id="cctv" style="--ox:${c.zoom ? c.zoom.x : 50}%;--oy:${c.zoom ? c.zoom.y : 50}%;--z:${c.zoom ? c.zoom.z : 1}"><div class="cimg" style="background-image:url('${c.img}')"></div><div class="cbx">${(c.box || []).map(b => `<div class="cbox${/nicht erkannt/.test(b[4]) ? " unk" : ""}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"><span><i style="--n:${b[4].length + 2}">&gt; ${esc(b[4])}</i><em>${/nicht erkannt/.test(b[4]) ? "MATCH ??%" : (/^(Fahrzeug|Taxi)/.test(b[4]) ? "KENNZ. MATCH 99%" : "FACE ID " + (93 + b[4].length % 6) + "%")}</em></span></div>`).join("")}</div>${c.zoom ? `<div class="mark" style="left:${c.zoom.mark[0]}%;top:${c.zoom.mark[1]}%;width:${c.zoom.mark[2]}%;height:${c.zoom.mark[3]}%"></div>` : ""}<div class="noise"></div><div class="scan"></div>
+    <div class="cctv" id="cctv" style="--ox:${c.zoom ? c.zoom.x : 50}%;--oy:${c.zoom ? c.zoom.y : 50}%;--z:${c.zoom ? c.zoom.z : 1}"><div class="cimg" style="background-image:url('${c.img}')"></div><div class="cbx">${(c.box || []).map(b => `<div class="cbox${/nicht erkannt/.test(b[4]) ? " unk" : ""}${/nicht mehr/.test(b[4]) ? " gone" : ""}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"><span><i style="--n:${b[4].length + 2}">&gt; ${esc(b[4])}</i><em>${/nicht mehr/.test(b[4]) ? "ABGEFAHREN 21:02:31" : /nicht erkannt/.test(b[4]) ? "MATCH ??%" : (/^(Fahrzeug|Taxi)/.test(b[4]) ? "KENNZ. MATCH 99%" : "FACE ID " + (93 + b[4].length % 6) + "%")}</em></span></div>`).join("")}</div>${c.zoom ? `<div class="mark" style="left:${c.zoom.mark[0]}%;top:${c.zoom.mark[1]}%;width:${c.zoom.mark[2]}%;height:${c.zoom.mark[3]}%"></div>` : ""}<div class="noise"></div><div class="scan"></div>
       <div class="osd"><span>${esc(c.cam)}</span><span class="rec">REC</span></div><div class="osd2" id="camTs">19.12.2026 ${c.from}</div></div>
     <p id="camTx" style="min-height:3em;margin-top:10px;color:var(--muted)">Aufnahme läuft …</p>
     <div class="grid2"><button class="btn" id="camAgain" style="margin:0">↺ Nochmal</button><button class="btn primary" data-close style="margin:0">Schließen</button></div>`);
