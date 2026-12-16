@@ -217,3 +217,10 @@ Nur noch: Heinrich XVI. → Ludwig IX. (vor der Herzogswand als „L. ?“) → 
 - Löst ein anderes Handy eine Station: Karte „Station N gemeinsam geschafft“ mit Lösung und Fund. Zwischenschritte (Fotos, Wappenschloss, Aussagen, Entschlüsselung, Anklagefragen) als kurze Meldung. Fortschrittsleiste mit 8 Feldern, antippbar (wer was gelöst hat).
 - Station 1 ist ein Schätzduell: jedes Handy schätzt einmal geheim, aufgedeckt wird, wenn alle getippt haben (oder „Nicht warten“). Das Schloss geht immer auf, der Nächste wird Schätzkönig (auch auf der Urkunde).
 - Banner erscheint in offenen Fenstern unten.
+
+## 10. Text- und Elementrunde (16.12.2026)
+- Tatort: nur noch 3 Spuren (Tatwaffe, fehlende Seite, Kartenleser). Wollfaden und Kalenderblatt raus.
+- Kein Zwischenstopp mehr an der Herzogswand: Falkenrieds Memos sind ein Memo „Das Erbe“ (V_ALBRECHT, Audio vorläufig aus den alten Aufnahmen zusammengeschnitten), das sofort nach dem Archiv-Passwort kommt.
+- Logikfixes: Mair „lege sie in eure Hände“, Dorn „schaut sich um“, Auflösung (Kassette lag bei Mair), Anklagefrage 1 (Wagen + Frau im Mantel), Zeugin „gegen Viertel vor neun“, Fallakte „nach Georgs Tod im Winter 1503“.
+- Spielleitungs-Druckseite auf Teamcode/QR umgestellt.
+- Alle Audiotexte final: docs/Sprecherskript_ElevenLabs.md (Mitlesetexte in der App nach der Neuaufnahme angleichen).
