@@ -1,9 +1,7 @@
 <title>Falkenrieds Handy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500&family=Albert+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/fonts.css">
 <style>
 /* Layout: ein Handy-Gehäuse, mittig auf dunklem Tisch; auf dem Telefon nahezu randlos. Bewusst nur ein dunkles Theme (Nachtszene). */
 :root{
@@ -500,15 +498,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
   <div id="layer"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script>
 /* ============================================================
    INHALT – später in eigene JSON-Dateien auslagern
    ============================================================ */
 const CONTENT = {
   pin: "1475",
-  adminPin: "1432",
   caseNo: "Asservat 1475/26",
   calls: {
     CALL_06: { from:"Unbekannt", voice:"unbekannt",
@@ -651,8 +649,23 @@ const CONTENT = {
    ZUSTAND – Prototyp: pro Gerät im Browser.
    Später: gemeinsamer Spielstand über Supabase für alle Handys im Team.
    ============================================================ */
-/* Team: über ?team=… in der Adresse, sonst "haupt". Alle Handys mit derselben Adresse spielen gemeinsam. */
-const TEAM = ((new URLSearchParams(location.search).get("team") || "haupt").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30)) || "haupt";
+/* Team: jede Gruppe spielt unter einem eigenen, zufälligen Teamcode (?team=… in der Adresse).
+   Ohne Code: zuletzt auf diesem Handy gespieltes Team, sonst Startauswahl „Neues Spiel“ / „Beitreten“. */
+const TEAM_ALPHA = "abcdefghjkmnpqrstuvwxyz23456789";   /* ohne 0/o, 1/i/l: gut vorzulesen */
+const cleanTeam = t => String(t || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30);
+function newTeamCode(){ const a = new Uint32Array(6); crypto.getRandomValues(a); return Array.from(a, x => TEAM_ALPHA[x % TEAM_ALPHA.length]).join(""); }
+const TEAM_LS = "falkenried-team";
+const TEAM = (() => {
+  const u = cleanTeam(new URLSearchParams(location.search).get("team"));
+  if (u) { try { localStorage.setItem(TEAM_LS, u); } catch(e) {} return u; }
+  let l = ""; try { l = cleanTeam(localStorage.getItem(TEAM_LS)); } catch(e) {}
+  if (l) { try { history.replaceState(null, "", location.pathname + "?team=" + l); } catch(e) {} }
+  return l;
+})();
+const teamCode = () => TEAM.toUpperCase();
+const teamUrl = () => location.origin + location.pathname + "?team=" + encodeURIComponent(TEAM);
+function goTeam(code){ try { localStorage.setItem(TEAM_LS, code); } catch(e) {} location.replace(location.pathname + "?team=" + encodeURIComponent(code)); }
+function leaveTeam(){ try { localStorage.removeItem(TEAM_LS); } catch(e) {} location.replace(location.pathname); }
 const KEY = "falkenried-v2-" + TEAM;
 /* Gemeinsam für alle Handys des Teams */
 const SHARED = ["stage","phase","revealed","apps","evidence","voicemails","notes","st","ending","struck","hintsOpen","events","locks","devices","solvedBy","rev","resetAt","goAt","acks","mustSee","startedAt","heard","teamName","teamLocked","boxCode"];
@@ -1460,14 +1473,19 @@ function speak(text, voice, cb){
    Spielleitung
    ============================================================ */
 function openAdminGate(){
+  if (DEV.admin) return openAdmin();   /* dieses Handy hat die PIN schon einmal richtig eingegeben */
   sheet(`<div class="kind">Spielleitung</div><h2>Zugang</h2><p>Nur für die Spielleitung.</p>
     <label for="adminPin" style="font-size:13px;color:var(--muted)">PIN</label>
     <input class="field" id="adminPin" inputmode="numeric" autocomplete="off">
     <button class="btn primary" id="adminGo">Öffnen</button><p id="adminMsg" style="margin-top:10px"></p>`);
-  $("#adminGo").onclick = () => { if ($("#adminPin").value === CONTENT.adminPin) openAdmin(); else $("#adminMsg").textContent = "PIN stimmt nicht."; };
+  $("#adminGo").onclick = async () => { const msg = $("#adminMsg"), pin = $("#adminPin").value.trim(); if (!pin) return;
+    if (!sb) { msg.textContent = "Die Spielleitung braucht eine Internetverbindung."; return; }
+    msg.textContent = "Wird geprüft …";
+    try { const { data, error } = await sb.rpc("check_admin", { p_pin:pin }); if (!error && data === true) { DEV.admin = true; saveDev(); openAdmin(); return; } } catch(e) {}
+    msg.textContent = "PIN stimmt nicht."; };
 }
 async function shareLink(){
-  const url = location.origin + location.pathname + (TEAM !== "haupt" ? "?team=" + encodeURIComponent(TEAM) : "");
+  const url = teamUrl();
   const data = { title:"Akte 1475", text:"Kripo Landshut: Wir brauchen eure Hilfe in einem Mordfall. Öffnet den Link.", url };
   const msg = t => { const m = $("#resetMsg") || $("#tmMsg"); if (m) m.textContent = t; };
   try { if (navigator.share) { await navigator.share(data); return; } } catch(e) { if (e && e.name === "AbortError") return; }
@@ -1475,7 +1493,7 @@ async function shareLink(){
 }
 function openAdmin(){
   sheet(`<div class="admin"><h2>Spielleitung <button data-close style="font-size:14px;color:var(--amber)">Fertig</button></h2>
-    <p>Team „${esc(TEAM)}“ · ${sb && syncOk ? "verbunden" : "offline, nur dieses Handy"}</p>
+    <p>Teamcode <b>${esc(teamCode())}</b> · ${sb && syncOk ? "verbunden" : "offline, nur dieses Handy"}</p>
     <div class="sec" style="margin-top:4px">Team ${S.teamName ? "„" + esc(S.teamName) + "“" : ""} · ${S.teamLocked ? "abgeschlossen" : "offen für neue Handys"}</div>${devList()}
     <button class="btn" id="teamToggle">${S.teamLocked ? "Team wieder öffnen (neue Handys erlauben)" : "Team abschließen"}</button>
     <p>Ereignisse auslösen. Sie erscheinen auf allen Handys des Teams.</p>
@@ -1499,6 +1517,7 @@ function openAdmin(){
     <button class="btn" id="printDocs">Druckvorlagen öffnen</button>
     <button class="btn" id="relock">Handy sperren</button>
     <button class="btn" id="reset" style="color:var(--decline)">Spielstand zurücksetzen</button>
+    <button class="btn" id="leaveTeam">Dieses Handy: anderes Team / neues Spiel</button>
     <p id="resetMsg"></p></div>`);
   document.querySelectorAll("[data-fire]").forEach(b => b.onclick = () => { closeSheet(); fire(b.dataset.fire); });
   $("#printDocs").onclick = () => { closeSheet(); openPrint(); };
@@ -1522,6 +1541,7 @@ function openAdmin(){
   $("#stPrev").onclick = () => { const n = Math.max(1, S.stage - 1); undoFrom(n); S.stage = n; S.phase = "task"; S.rev = Date.now(); save(); closeSheet(); closeWin(); renderHome(); };
   $("#relock").onclick = () => { S.unlocked = false; save(); closeSheet(); closeWin(); renderLock(); };
   let armed = false;
+  $("#leaveTeam").onclick = () => { closeSheet(); leaveTeam(); };
   $("#reset").onclick = () => {
     if (!armed) { armed = true; $("#reset").textContent = "Wirklich zurücksetzen? Nochmal tippen"; return; }
     const t = Date.now(), keepCode = S.boxCode || ""; S = fresh(); S.boxCode = keepCode; S.rev = t; S.resetAt = t; save(); closeSheet(); closeWin(); renderIntro();
@@ -1708,10 +1728,11 @@ function renderIntro(step){
     const list = members();
     screen.innerHTML = `${statusBar()}<div class="intro"><span class="flash" style="background:#3b5b8c">Ermittlungsgruppe</span>
       <h1>${esc(S.teamName || "Euer Team")}</h1>
-      <p>Alle aus eurem Team öffnen jetzt den Link auf ihrem eigenen Handy und tragen sich ein. Hier erscheint jeder, der dabei ist.</p>
+      <p>Alle anderen aus eurer Gruppe scannen jetzt den QR-Code mit ihrem eigenen Handy und tragen sich ein. Hier erscheint jeder, der dabei ist.</p>
       <div style="display:flex;gap:8px;align-items:center"><input class="field" id="tmName" maxlength="28" placeholder="Name eures Teams, z. B. Die Spürnasen" value="${esc(S.teamName || "")}" style="margin:0;flex:1"><button class="btn" id="tmNameGo" style="width:auto;margin:0;padding:12px 14px">${S.teamName ? "Ändern" : "Speichern"}</button></div>
       <div style="display:grid;gap:8px">${list.map(([id, v]) => `<div class="member"><i>✓</i>${esc(v.name)}${id === DEV.id ? ' <span style="color:var(--muted);font-weight:400">(du)</span>' : ""}</div>`).join("")}</div>
-      <button class="btn" id="tmShare">Weitere Handys einladen: Link teilen</button>
+      ${joinBox()}
+      <button class="btn" id="tmShare">Link teilen statt QR-Code</button>
       <p style="color:var(--muted);font-size:13px">Wenn alle eingetragen sind, schließt einer das Team ab. Danach kann niemand mehr dazukommen.</p>
       <button class="btn primary" id="tmLock">Team ist komplett · ${list.length} ${list.length === 1 ? "Person" : "Personen"}</button><p id="tmMsg" style="font-size:13px"></p></div>`;
     $("#tmShare").onclick = shareLink;
@@ -2462,9 +2483,9 @@ function shrinkPhoto(file){ return new Promise((res, rej) => { const img = new I
     let q = 0.8, d = c.toDataURL("image/jpeg", q); while (d.length > 380000 && q > 0.35) { q -= 0.1; d = c.toDataURL("image/jpeg", q); } res(d); };
   img.onerror = rej; img.src = u; }); }
 async function saveTeamPhoto(d){ try { localStorage.setItem(PHOTO_KEY, d); } catch(e) {}
-  if (!sb) return false; try { const r = await sb.from("team_photos").upsert({ id:TEAM, data:d, updated_at:new Date().toISOString() }); return !r.error; } catch(e) { return false; } }
+  if (!sb) return false; try { const r = await sb.rpc("save_team_photo", { p_id:TEAM, p_data:d }); return !r.error; } catch(e) { return false; } }
 async function loadTeamPhoto(){ if (!sb) return teamPhoto();
-  try { const r = await sb.from("team_photos").select("data").eq("id", TEAM).maybeSingle(); if (r.data && r.data.data) { try { localStorage.setItem(PHOTO_KEY, r.data.data); } catch(e) {} return r.data.data; } } catch(e) {}
+  try { const r = await sb.rpc("get_team_photo", { p_id:TEAM }); if (r.data) { try { localStorage.setItem(PHOTO_KEY, r.data); } catch(e) {} return r.data; } } catch(e) {}
   return teamPhoto(); }
 function newsArticle(names, dateStr){
   const team = (S.teamName ? teamLabel() + ": " : "") + (names.length ? names.join(", ") : "die Ermittlungsgruppe 1475");
@@ -2581,7 +2602,7 @@ async function installApp(){
           : `<p>1. Im Browser oben rechts auf das <b>Menü ⋮</b> tippen.<br>2. <b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.</p>`}
     <p>Danach startet das Spiel wie eine echte App, ohne Browserleiste.</p><button class="btn primary" data-close>Verstanden</button>`);
 }
-try { if ("serviceWorker" in navigator && /netlify\.app$/.test(location.hostname)) navigator.serviceWorker.register("sw.js"); } catch(e) {}
+try { if ("serviceWorker" in navigator && /netlify\.app$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js"); } catch(e) {}
 
 /* ============================================================
    Gemeinsamer Spielstand (Supabase) für alle Handys im Team
@@ -2638,10 +2659,10 @@ async function push(){
     for (let i = 0; i < 6; i++) {
       const st = sharedOf(S);
       const { data, error } = await sb.rpc("save_game", { p_id:TEAM, p_state:st, p_version:version });
-      if (!error && data >= 0) { version = data; base = st; syncOk = true; break; }
-      const r = await sb.from("games").select("state,version").eq("id", TEAM).single();
-      if (r.error || !r.data) break;
-      adoptRemote(r.data.state, r.data.version, true);
+      if (!error && data >= 0) { version = data; base = st; syncOk = true; notifyTeam(); break; }
+      const r = await fetchGame();
+      if (!r) break;
+      adoptRemote(r.state, r.version, true);
     }
   } catch(e) { syncOk = false; }
   pushing = false;
@@ -2682,24 +2703,43 @@ function adoptRemote(state, ver, merging){
   else if (JSON.stringify([S.st, S.struck]) !== before.sub) refreshPuzzle();
   checkStrikes();
 }
+/* Lesen und Schreiben nur über Funktionen mit Teamcode (die Tabelle selbst ist für Besucher gesperrt).
+   Andere Handys erfahren über einen Broadcast-Kanal, dass es einen neuen Stand gibt; zur Sicherheit wird zusätzlich alle 20 s nachgeschaut. */
+let chan = null;
+async function fetchGame(){
+  const { data, error } = await sb.rpc("get_game", { p_id:TEAM });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  return row && row.state ? { state:row.state, version:row.version } : null;
+}
+async function gameExists(code){
+  if (!window.supabase || !window.supabase.createClient) return null;
+  try { const c = sb || window.supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:false } });
+    const { data, error } = await c.rpc("game_exists", { p_id:code }); return error ? null : !!data; } catch(e) { return null; }
+}
+function notifyTeam(){ try { if (chan) chan.send({ type:"broadcast", event:"v", payload:{ v:version } }); } catch(e) {} }
+async function pullRemote(){
+  if (!sb || pushing || pushT) return;
+  try { const r = await fetchGame(); if (r && r.version > version) adoptRemote(r.state, r.version, !!pushT || pushing); } catch(e) {}
+}
 async function syncInit(){
-  if (!window.supabase || !window.supabase.createClient) return;
+  if (!TEAM || !window.supabase || !window.supabase.createClient) return;
   try {
     sb = window.supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:false } });
-    let r = await sb.from("games").select("state,version").eq("id", TEAM).maybeSingle();
-    if (r.error) throw r.error;
-    if (!r.data) {
-      const init = sharedOf(S);
-      const ins = await sb.from("games").insert({ id:TEAM, state:init, version:0 });
-      r = await sb.from("games").select("state,version").eq("id", TEAM).single();
-      if (r.error) throw r.error;
+    let r = await fetchGame();
+    if (!r) {
+      const { error } = await sb.rpc("create_game", { p_id:TEAM, p_state:sharedOf(S) });
+      if (error) throw error;
+      r = await fetchGame();
+      if (!r) throw new Error("no game");
     }
     syncOk = true;
     version = -1; base = null;
-    adoptRemote(r.data.state, r.data.version, false);
-    sb.channel("g-" + TEAM).on("postgres_changes", { event:"UPDATE", schema:"public", table:"games", filter:"id=eq." + TEAM },
-      p => { if (p.new && p.new.version > version) adoptRemote(p.new.state, p.new.version, !!pushT || pushing); }).subscribe();
-    heartbeat(); setInterval(heartbeat, 30000);
+    adoptRemote(r.state, r.version, false);
+    chan = sb.channel("team-" + TEAM, { config:{ broadcast:{ self:false } } });
+    chan.on("broadcast", { event:"v" }, p => { if (p.payload && p.payload.v > version) pullRemote(); }).subscribe();
+    heartbeat(); setInterval(heartbeat, 60000); setInterval(pullRemote, 20000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pullRemote(); });
   } catch(e) { sb = null; syncOk = false; }
 }
 function devList(){
@@ -2717,7 +2757,7 @@ function removeDevice(id){
   save(); openAdmin();
 }
 function heartbeat(){ S.devices = S.devices || {}; const me = S.devices[DEV.id]; if ((me && me.removed) || teamBlocked()) return; S.devices[DEV.id] = { name:DEV.name || "", seen:Date.now() }; save(); }
-function activeDevices(){ const now = Date.now(); /* nur eingetragene Teammitglieder, die gerade spielen (Herzschlag alle 30 s) */
+function activeDevices(){ const now = Date.now(); /* nur eingetragene Teammitglieder, die gerade spielen (Herzschlag alle 60 s) */
   const d = Object.entries(S.devices || {}).filter(([id, v]) => !v.removed && v.name && now - (v.seen || 0) < 4 * 60000); if (!d.some(([id]) => id === DEV.id)) d.push([DEV.id, { name:DEV.name }]); return d; }
 const activeNames = () => activeDevices().map(([id, v]) => (v.name || "Handy") + (id === DEV.id ? " (du)" : ""));
 function askName(after){
@@ -3182,7 +3222,51 @@ function tickMission(){
 }
 setInterval(tickMission, 1000);
 
+/* Startauswahl ohne Teamcode: eine Gruppe startet ein neues Spiel, alle anderen treten mit Code oder QR bei */
+function renderChooser(mode){
+  if (mode === "join") {
+    screen.innerHTML = `${statusBar()}<div class="intro"><span class="flash" style="background:#3b5b8c">Einem Team beitreten</span>
+      <h1>Teamcode eingeben</h1>
+      <p>Auf dem Handy, das das Spiel gestartet hat, steht ein Code aus sechs Zeichen. Am einfachsten scannt ihr dort den QR-Code mit der Kamera.</p>
+      <input class="field" id="joinCode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. K7M2QX" style="font-family:var(--font-mono);font-size:22px;letter-spacing:.2em;text-transform:uppercase;text-align:center">
+      <p id="joinMsg" style="color:#ff8a8a;font-size:13px;min-height:1em"></p>
+      <button class="btn primary" id="joinGo">Beitreten</button>
+      <button class="btn" id="joinBack">Zurück</button></div>`;
+    $("#joinBack").onclick = () => renderChooser();
+    $("#joinGo").onclick = async () => {
+      const code = cleanTeam($("#joinCode").value);
+      if (code.length < 4) { $("#joinMsg").textContent = "Bitte den Teamcode eingeben."; return; }
+      const ok = await gameExists(code);
+      if (ok === false) { $("#joinMsg").textContent = "Diesen Teamcode gibt es nicht. Bitte noch einmal prüfen."; return; }
+      goTeam(code);
+    };
+    return;
+  }
+  screen.innerHTML = `${statusBar()}<div class="intro"><span class="flash">Akte 1475 · Der letzte Erbe</span>
+    <img class="seidlpic" src="img/seidl.jpg" alt="">
+    <h1>Ein Krimi-Rundgang durch Landshut</h1>
+    <p>Ihr ermittelt mit dem Handy eines Toten in der Altstadt. Spielt allein oder als Gruppe, jedes Handy ist dabei.</p>
+    <button class="btn primary" id="chNew">Neues Spiel starten</button>
+    <p style="color:var(--muted);font-size:13px;margin-top:-4px">Nur auf einem Handy eurer Gruppe. Die anderen treten danach bei.</p>
+    <button class="btn" id="chJoin">Einem Team beitreten</button></div>`;
+  $("#chNew").onclick = () => goTeam(newTeamCode());
+  $("#chJoin").onclick = () => renderChooser("join");
+}
+/* QR-Code zum Beitreten (SVG). Ohne Bibliothek: nichts. */
+function qrSvg(text){
+  try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize:4, margin:2, scalable:true }); } catch(e) { return ""; }
+}
+function joinBox(){
+  return `<div class="joinbox" style="display:flex;gap:14px;align-items:center;background:#fff;color:#111;border-radius:14px;padding:12px;margin:6px 0">
+    <div style="width:118px;flex:none">${qrSvg(teamUrl())}</div>
+    <div style="min-width:0"><div style="font-size:12px;color:#555">Teamcode</div><div style="font-family:var(--font-mono);font-size:26px;font-weight:700;letter-spacing:.12em">${esc(teamCode())}</div>
+    <div style="font-size:12.5px;color:#444;margin-top:4px">Mitspieler scannen den QR-Code mit der Kamera oder tippen „Einem Team beitreten“ und geben den Code ein.</div></div></div>`;
+}
+
 /* Start */
-if (teamBlocked()) renderBlocked(); else if (!S.introSeen) renderIntro(); else S.unlocked ? renderHome() : renderLock();
-syncInit().then(() => { if (S.unlocked) askName(() => processEvents()); });
+if (!TEAM) renderChooser();
+else {
+  if (teamBlocked()) renderBlocked(); else if (!S.introSeen) renderIntro(); else S.unlocked ? renderHome() : renderLock();
+  syncInit().then(() => { if (S.unlocked) askName(() => processEvents()); });
+}
 </script>
