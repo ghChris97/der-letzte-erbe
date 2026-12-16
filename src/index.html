@@ -1077,7 +1077,7 @@ function openHints(){
    ============================================================ */
 const curStation = () => CONTENT.stations.find(x => x.id === S.stage);
 function newsBar(){ return ""; }   /* Neues zeigt nur noch der rote Punkt am App-Symbol */
-const viaPending = () => S.stage === 4 && S.phase === "go" && !(S.st && S.st.via4);
+const viaPending = () => false;   /* Zwischenstopp an der Herzogswand gestrichen (Dez. 2026), gilt auch für ältere Spielstände */
 function nearPoint(pt){ if (DEV.noGeo) return true; if (!geo.pos) return false; return dist(geo.pos, pt) - Math.min(geo.acc || 0, 30) <= NEAR_M; }
 function lastMemo(){ const v = (S.voicemails || []).filter(x => x !== "V_START"); return v.length ? v[v.length - 1] : null; }
 function memoRow(){ const id = lastMemo(); if (!id || S.ending) return ""; const V = CONTENT.voice[id];
@@ -2922,7 +2922,7 @@ function arriveLabel(){ if (DEV.noGeo || nearTarget()) return "Wir sind da"; ret
 function geoText(){
   if (DEV.noGeo) return "Standortprüfung aus (Testmodus)";
   if (geo.err) return "Standort nicht freigegeben. Bitte im Browser erlauben, sonst lässt sich „Wir sind da“ nicht bestätigen.";
-  if (S.stage === 4 && S.phase === "go" && !(S.st || {}).via4) {   /* Zwischenstopp: Entfernung zur Herzogswand */
+  if (viaPending()) {   /* Zwischenstopp: Entfernung zur Herzogswand */
     if (!geo.pos) return "Standort wird gesucht …"; const w = CONTENT.stations.find(x => x.id === 2), dw = dist(geo.pos, w);
     return nearPoint(w) ? "Ihr seid an der Wand." : `Noch etwa ${dw < 1000 ? Math.round(dw) + " m" : (dw / 1000).toFixed(1).replace(".", ",") + " km"} bis zur Herzogswand.`;
   }
