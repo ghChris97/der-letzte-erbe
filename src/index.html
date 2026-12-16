@@ -533,7 +533,7 @@ const CONTENT = {
     S1: { title:"St. Martin – Der Turm", steps:[
       "Stellt euch an den Fuß des Turms und schaut hoch. Ein Stockwerk eines Wohnhauses ist etwa 3 Meter hoch.",
       "Er ist der höchste Backsteinturm der Welt und deutlich höher als 100 Meter.",
-      "Es geht nicht ums exakte Treffen: Wer am nächsten dran ist, wird Schätzkönig. Liegt eure Schätzung zwischen 120 und 140 Metern, seid ihr gut dabei." ] },
+      "Mindestens einer muss zwischen 115 und 145 Metern liegen, dann geht das Schloss auf. Wer am nächsten dran ist, wird Schätzkönig. Die richtige Antwort: 130 Meter." ] },
     S2: { title:"Landschaftshaus – Die Herzogswand", steps:[
       "Die Wand ist wie ein Buch: drei Reihen mit je zehn Herzögen, der Zeit nach geordnet. Lest die Beschreibung unter jedem Foto genau.",
       "Obere Reihe: der Gründer auf Platz 2, der Kaiser (sitzt) auf Platz 4. Mittlere Reihe: der Großvater auf 6, der Bräutigam auf 10.",
@@ -577,7 +577,7 @@ const CONTENT = {
   stations: [
     { id:1, name:"St. Martin", spot:"Vor dem Turm von St. Martin", lat:48.534237, lng:12.151014, why:"Am Turm beginnt Falkenrieds Spur. Dort öffnet sich sein Notizbuch.", seek:"den Schlüssel zu seinem gesperrten Notizbuch.",
       src:"Kommissarin Seidl", clue:"Wir treffen uns am Turm von Sankt Martin.",
-      task:"Das Notizbuch öffnet sich mit der Höhe des Turms in Metern. Jedes Handy schätzt einmal. Wer am nächsten dran ist, wird Schätzkönig.",
+      task:"Das Notizbuch öffnet sich mit der Höhe des Turms in Metern. Jedes Handy schätzt einmal. Liegt einer höchstens 15 Meter daneben, geht es auf, und wer am nächsten dran ist, wird Schätzkönig.",
       action:"Notizen öffnen" },
     { id:2, name:"Landschaftshaus", spot:"Straße Altstadt, Hausnummer 28, die bemalte Fassade", lat:48.533888, lng:12.150226, revealMin:1.5, why:"Wer die Hochzeitsrechnung beglichen hat, führt zum Passwort für Falkenrieds Archiv.", seek:"die Herzogswand am Landschaftshaus, Altstadt 28.",
       src:"Falkenrieds Tagebuch, Eintrag vom 18. Dezember", clue:"Beglichen durch Herzog L…, den Vater des Bräutigams. Wer es war, steht an einer Wand in der Straße Altstadt, Hausnummer 28: drei Mann hoch, zehn Mann breit.",
@@ -1138,7 +1138,7 @@ function advance(from){
    Station 1: Gesichtserkennung für die Notizen
    ============================================================ */
 /* Station 1: Turm-Schloss. St. Martin hat den höchsten Backsteinturm der Welt, rund 130 m. Schätzen mit höher/tiefer. */
-const TOWER_M = 130;
+const TOWER_M = 130, TOWER_TOL = 15;   /* mindestens eine Schätzung muss so nah dran sein, sonst neue Runde */
 function openFaceLock(){
   const st = S.st.s1 || (S.st.s1 = { tries:0 }); st.est = st.est || {};
   const ests = () => Object.entries((S.st.s1 || st).est || {});
@@ -1150,7 +1150,9 @@ function openFaceLock(){
     <span class="red">Mein Buch öffnet sich mit der Höhe dieses Turms in Metern.</span></div>`;
   if (done) return openWin("Notizen", note + ranking() + `<button class="btn primary" id="s1Nb">Notizbuch lesen</button>`), $("#s1Nb").onclick = () => openNotebook(true);
   if (!mine) {
-    openWin("Notizen", note + `<div class="target"><div class="t">Schätzduell</div><div class="s">Wie hoch ist der Turm von St. Martin? Jeder schätzt einmal, geheim, auf seinem eigenen Handy. Wer am nächsten dran ist, wird Schätzkönig.</div></div>
+    const cs = S.st.s1 || st, rd = cs.round || 1, last = cs.last || [];
+    const prev = last.length ? `<div class="hint" style="border-color:#c0603a"><h3>Runde ${rd - 1}: Keiner lag nah genug dran</h3>${last.map(x => `<div style="display:flex;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="flex:1">${esc(x.n)}</span><span>${x.v} m · <b>${x.v > TOWER_M ? "zu hoch" : "zu tief"}</b></span></div>`).join("")}<p style="margin:8px 0 0;font-size:13px">Das Schloss geht erst auf, wenn mindestens einer höchstens ${TOWER_TOL} Meter danebenliegt.${rd >= 3 ? " Kleiner Tipp: Er ist höher als 100 und niedriger als 150 Meter." : ""}</p></div>` : "";
+    openWin("Notizen", note + prev + `<div class="target"><div class="t">Schätzduell${rd > 1 ? " · Runde " + rd : ""}</div><div class="s">Wie hoch ist der Turm von St. Martin? Jeder schätzt einmal, geheim, auf seinem eigenen Handy. Liegt mindestens einer höchstens ${TOWER_TOL} Meter daneben, geht das Schloss auf. Wer am nächsten dran ist, wird Schätzkönig.</div></div>
       <input class="field" id="nm1" inputmode="numeric" autocomplete="off" placeholder="Meter">
       <button class="btn primary" id="nm1Go">Schätzung abgeben</button><p id="faceMsg" class="empty" style="padding:6px 0"></p>`);
     $("#nm1Go").onclick = () => {
@@ -1179,6 +1181,10 @@ function s1Check(){ if (S.stage === 1 && S.phase === "task" && !S.apps.includes(
 function s1Reveal(){
   if (S.stage !== 1 || S.apps.includes("notizen")) return openFaceLock();
   const cur = S.st.s1; if (!cur || !Object.keys(cur.est || {}).length) return;
+  if (Math.abs(s1Rank()[0].v - TOWER_M) > TOWER_TOL) {   /* keiner im Zielkorridor: neue Runde, alle schätzen nochmal */
+    cur.last = Object.values(cur.est); cur.est = {}; cur.round = (cur.round || 1) + 1; save();
+    return openFaceLock();
+  }
   cur.revealed = true; right("1.est"); S.apps.push("notizen"); addEv("E01"); advance(1);
   const k = s1Rank()[0], many = Object.keys(cur.est).length > 1;
   unlockFx("Turm von St. Martin · " + TOWER_M + " Meter", many ? `Schätzkönig: ${k.n} mit ${k.v} m` : `Deine Schätzung: ${k.v} m, ${k.v === TOWER_M ? "genau richtig" : Math.abs(k.v - TOWER_M) + " m daneben"}`,
