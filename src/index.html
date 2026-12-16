@@ -533,7 +533,7 @@ const CONTENT = {
     S1: { title:"St. Martin – Der Turm", steps:[
       "Stellt euch an den Fuß des Turms und schaut hoch. Ein Stockwerk eines Wohnhauses ist etwa 3 Meter hoch.",
       "Er ist der höchste Backsteinturm der Welt und deutlich höher als 100 Meter.",
-      "130 Meter." ] },
+      "Es geht nicht ums exakte Treffen: Wer am nächsten dran ist, wird Schätzkönig. Liegt eure Schätzung zwischen 120 und 140 Metern, seid ihr gut dabei." ] },
     S2: { title:"Landschaftshaus – Die Herzogswand", steps:[
       "Die Wand ist wie ein Buch: drei Reihen mit je zehn Herzögen, der Zeit nach geordnet. Lest die Beschreibung unter jedem Foto genau.",
       "Obere Reihe: der Gründer auf Platz 2, der Kaiser (sitzt) auf Platz 4. Mittlere Reihe: der Großvater auf 6, der Bräutigam auf 10.",
@@ -577,7 +577,7 @@ const CONTENT = {
   stations: [
     { id:1, name:"St. Martin", spot:"Vor dem Turm von St. Martin", lat:48.534237, lng:12.151014, why:"Am Turm beginnt Falkenrieds Spur. Dort öffnet sich sein Notizbuch.", seek:"den Schlüssel zu seinem gesperrten Notizbuch.",
       src:"Kommissarin Seidl", clue:"Wir treffen uns am Turm von Sankt Martin.",
-      task:"Falkenrieds Notizbuch hat ein Zahlenschloss. Daran klebt ein Zettel von ihm.",
+      task:"Falkenrieds Notizbuch hat ein Zahlenschloss. Schätzt, wie hoch der Turm ist: Jedes Handy hat eine Schätzung, wer am nächsten dran ist, wird Schätzkönig.",
       action:"Notizen öffnen" },
     { id:2, name:"Landschaftshaus", spot:"Straße Altstadt, Hausnummer 28, die bemalte Fassade", lat:48.533888, lng:12.150226, revealMin:1.5, why:"Wer die Hochzeitsrechnung beglichen hat, führt zum Passwort für Falkenrieds Archiv.", seek:"die Herzogswand am Landschaftshaus, Altstadt 28.",
       src:"Falkenrieds Tagebuch, Eintrag vom 18. Dezember", clue:"Beglichen durch Herzog L…, den Vater des Bräutigams. Wer es war, steht an einer Wand in der Straße Altstadt, Hausnummer 28: drei Mann hoch, zehn Mann breit.",
@@ -1142,23 +1142,49 @@ function advance(from){
 /* Station 1: Turm-Schloss. St. Martin hat den höchsten Backsteinturm der Welt, rund 130 m. Schätzen mit höher/tiefer. */
 const TOWER_M = 130;
 function openFaceLock(){
-  const st = S.st.s1 || (S.st.s1 = { tries:0 });
-  openWin("Notizen", `<div class="nb" style="font-size:16px"><h3>Zettel am Notizbuch · Handschrift Falkenried</h3>
+  const st = S.st.s1 || (S.st.s1 = { tries:0 }); st.est = st.est || {};
+  const ests = () => Object.entries((S.st.s1 || st).est || {});
+  const mine = (S.st.s1 || st).est[DEV.id];
+  const waitFor = () => activeDevices().filter(([id]) => !((S.st.s1 || st).est || {})[id]);
+  const done = !!(S.st.s1 || st).revealed || S.apps.includes("notizen");
+  const note = `<div class="nb" style="font-size:16px"><h3>Zettel am Notizbuch · Handschrift Falkenried</h3>
     Jemand liest meine Papiere. Passwörter kann man stehlen, diese Stadt nicht. Darum ist alles Wichtige mit dem verschlossen, was man nur draußen sehen kann.
-    <span class="red">Mein Buch öffnet sich mit der Höhe dieses Turms in Metern. Schätzt: Das Schloss sagt euch, ob ihr zu tief oder zu hoch liegt.</span></div>
-    <div class="target"><div class="t">Zahlenschloss</div><div class="s">Wie hoch ist der Turm von St. Martin, in Metern?</div></div>
-    <input class="field" id="nm1" inputmode="numeric" autocomplete="off" placeholder="Meter">
-    <button class="btn primary" id="nm1Go">Öffnen</button><p id="faceMsg" class="empty" style="padding:6px 0"></p>`);
-  $("#nm1Go").onclick = () => {
-    const v = parseInt($("#nm1").value, 10), msg = $("#faceMsg"); if (!v || S.stage !== 1 || S.apps.includes("notizen")) return;
-    st.tries++; save();
-    const d = v - TOWER_M;
-    if (Math.abs(d) <= 4) { $("#nm1Go").disabled = true;
-      msg.innerHTML = `Klick. ${TOWER_M} Meter, der höchste Backsteinturm der Welt. Ihr habt ${st.tries} ${st.tries === 1 ? "Versuch" : "Versuche"} gebraucht.<br>Notizbuch wird geöffnet …`;
-      S.apps.push("notizen"); addEv("E01"); advance(1);
-      setTimeout(() => unlockFx("Zahlenschloss · " + TOWER_M + " Meter", "Falkenrieds Notizbuch ist offen", () => { openNotebook(true); fire("B_1"); }, { next:"Notizbuch lesen" }), 1400);
-    } else msg.textContent = d < -40 ? "Viel zu tief. Schaut noch einmal ganz nach oben." : d < 0 ? "Zu tief. Etwas höher." : d > 40 ? "Viel zu hoch." : "Zu hoch. Etwas weniger.";
-  };
+    <span class="red">Mein Buch öffnet sich mit der Höhe dieses Turms in Metern.</span></div>`;
+  if (done) return openWin("Notizen", note + ranking() + `<button class="btn primary" id="s1Nb">Notizbuch lesen</button>`), $("#s1Nb").onclick = () => openNotebook(true);
+  if (!mine) {
+    openWin("Notizen", note + `<div class="target"><div class="t">Schätzduell</div><div class="s">Wie hoch ist der Turm von St. Martin? Jeder schätzt einmal, geheim, auf seinem eigenen Handy. Wer am nächsten dran ist, wird Schätzkönig.</div></div>
+      <input class="field" id="nm1" inputmode="numeric" autocomplete="off" placeholder="Meter">
+      <button class="btn primary" id="nm1Go">Schätzung abgeben</button><p id="faceMsg" class="empty" style="padding:6px 0"></p>`);
+    $("#nm1Go").onclick = () => {
+      const v = parseInt($("#nm1").value, 10); if (!v || v < 1 || v > 2000) { $("#faceMsg").textContent = "Bitte eine Zahl in Metern eingeben."; return; }
+      if (S.stage !== 1) return;
+      const cur = S.st.s1 || (S.st.s1 = st); cur.est = cur.est || {}; cur.est[DEV.id] = { n:DEV.name || "Ich", v }; save();
+      openFaceLock(); s1Check();
+    };
+    return;
+  }
+  const w = waitFor();
+  openWin("Notizen", note + `<div class="target" id="s1wait"><div class="t">Deine Schätzung: ${mine.v} m</div><div class="s">${w.length ? `Noch nicht geschätzt: ${esc(w.map(([, v]) => v.name || "Handy").join(", "))}.` : "Alle haben geschätzt."}</div></div>
+    <p style="color:var(--muted);font-size:13px">Die Schätzungen werden gleichzeitig aufgedeckt, sobald alle getippt haben.</p>
+    ${w.length ? `<button class="btn" id="s1Now">Nicht warten, jetzt aufdecken</button>` : ""}`);
+  const nb = $("#s1Now"); if (nb) nb.onclick = () => s1Reveal();
+}
+/* Rangliste der Schätzungen, nächster zuerst */
+function s1Rank(){ return Object.values(((S.st.s1 || {}).est) || {}).sort((a, b) => Math.abs(a.v - TOWER_M) - Math.abs(b.v - TOWER_M)); }
+function ranking(){
+  const r = s1Rank(); if (!r.length) return "";
+  return `<div class="hint"><h3>Der Turm ist ${TOWER_M} Meter hoch</h3><p style="margin:2px 0 8px;font-size:13px">Der höchste Backsteinturm der Welt.</p>
+    ${r.map((x, i) => `<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)"><b style="width:26px">${i === 0 ? "👑" : i + 1 + "."}</b><span style="flex:1">${esc(x.n)}</span><span>${x.v} m <span style="color:var(--muted);font-size:12px">(${x.v === TOWER_M ? "genau!" : (x.v > TOWER_M ? "+" : "−") + Math.abs(x.v - TOWER_M) + " m"})</span></span></div>`).join("")}</div>`;
+}
+const s1King = () => { const r = s1Rank(); return r.length > 1 ? r[0] : null; };
+function s1Check(){ if (S.stage === 1 && S.phase === "task" && !S.apps.includes("notizen") && ((S.st.s1 || {}).est) && activeDevices().every(([id]) => S.st.s1.est[id])) s1Reveal(); }
+function s1Reveal(){
+  if (S.stage !== 1 || S.apps.includes("notizen")) return openFaceLock();
+  const cur = S.st.s1; if (!cur || !Object.keys(cur.est || {}).length) return;
+  cur.revealed = true; right("1.est"); S.apps.push("notizen"); addEv("E01"); advance(1);
+  const k = s1Rank()[0], many = Object.keys(cur.est).length > 1;
+  unlockFx("Turm von St. Martin · " + TOWER_M + " Meter", many ? `Schätzkönig: ${k.n} mit ${k.v} m` : `Deine Schätzung: ${k.v} m, ${k.v === TOWER_M ? "genau richtig" : Math.abs(k.v - TOWER_M) + " m daneben"}`,
+    () => { openWin("Notizen", ranking() + `<button class="btn primary" id="s1Nb">Notizbuch lesen</button>`); $("#s1Nb").onclick = () => { openNotebook(true); fire("B_1"); }; }, { head:"Das Notizbuch springt auf!", next:"Ergebnis ansehen" });
 }
 let nbPage = null;
 /* Die Fotoseite ist von Anfang an da. Nach Station 2 lösen die Spieler die Fotos ab: Auf der Rückseite stehen Falkenrieds Notizen. */
@@ -1339,7 +1365,7 @@ function solvedCard(n){
   const who = (S.solvers || {})[n] || S.solvedBy || "Jemand aus eurem Team";
   sheet(`<div style="text-align:center;margin:2px 0 10px"><div style="font-size:40px;line-height:1">🎉</div>
       <div class="kind" style="margin-top:6px;color:var(--amber)">Station ${n} gemeinsam geschafft</div><h2 style="margin:4px 0 0">${esc(who)}: ${esc(T[0])}</h2></div>
-    <div class="hint"><h3>Die Lösung</h3><p style="margin:4px 0 0">${esc(T[1])}</p></div>
+    ${n === 1 && s1Rank().length ? ranking() : `<div class="hint"><h3>Die Lösung</h3><p style="margin:4px 0 0">${esc(T[1])}</p></div>`}
     <div class="hint" style="margin-top:8px"><h3>Gefunden</h3><p style="margin:4px 0 0">${esc(T[2])}</p></div>
     <p style="color:var(--muted);font-size:13px;margin-top:10px">Ihr müsst hier nichts mehr lösen. Oben steht schon die nächste Spur.</p>
     <button class="btn primary" data-close>Weiter zu Station ${n + 1}</button>`);
@@ -2590,7 +2616,7 @@ function showEnding(){
       <p style="color:var(--muted);margin:0 0 12px">Ihr habt den Mord an Maximilian von Falkenried aufgeklärt und ein Erbe gerettet, das über 500 Jahre verborgen war.</p>
       <button class="btn primary" id="endPlay" style="max-width:320px;margin:0 auto 8px">▶ Glückwünsche von Seidl</button></div>
     <div class="nb" style="text-align:center;border:2px solid #c9a24a;box-shadow:none"><h3>Urkunde</h3>
-      Die Ermittlungsgruppe 1475${S.teamName ? `<br>${esc(teamLabel())}` : ""}<br><b style="font-size:20px">${esc(names.join(" · ") || "Ermittlungsgruppe 1475")}</b><br>hat den Fall Falkenried gelöst.
+      Die Ermittlungsgruppe 1475${S.teamName ? `<br>${esc(teamLabel())}` : ""}<br><b style="font-size:20px">${esc(names.join(" · ") || "Ermittlungsgruppe 1475")}</b><br>hat den Fall Falkenried gelöst.${s1King() ? `<div style="font-size:14px;margin-top:8px">👑 Schätzkönig am Turm: <b>${esc(s1King().n)}</b> (${s1King().v} m)</div>` : ""}
       <div style="font-family:var(--font-ui);font-size:13px;margin-top:10px;color:#5a5244">${new Date().toLocaleDateString("de-DE",{ day:"numeric", month:"long", year:"numeric" })}${dur ? ` · Ermittlungszeit ${dur}` : ""} · ${tips ? `${tips} ${tips === 1 ? "Tipp" : "Tipps"} benutzt` : "ganz ohne Tipps"}</div>
       <span class="red" style="text-align:center">Martina Seidl, Ermittlungsleiterin</span></div>
     ${newsArticle(names, new Date().toLocaleDateString("de-DE",{ weekday:"long", day:"numeric", month:"long", year:"numeric" }))}
@@ -2755,6 +2781,7 @@ function refreshPuzzle(){
   const t = h.textContent;
   if (t === "Verdächtige") return openSuspects();
   if (t === "Herzogswand") return openVia();
+  if (t === "Notizen" && S.stage === 1 && $("#s1wait")) { s1Check(); if ($("#s1wait")) openFaceLock(); return; }
   if (PZ_WIN[t] === S.stage && S.phase === "task" && !(t === "Notizen" && !$("#nm1"))) PUZZLE[S.stage]();
 }
 function adoptRemote(state, ver, merging){
