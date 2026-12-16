@@ -309,6 +309,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 .glued{background:#fff;padding:6px 6px 16px;margin:10px auto;max-width:86%;box-shadow:0 2px 6px #0004;transform:rotate(-1.5deg)}
 .glued:nth-of-type(2n){transform:rotate(1.8deg)}.glued .ph{display:block;min-height:90px;color:#666;font-family:var(--font-ui);font-size:12px}
 .btn .ico svg{width:18px;height:18px;color:#fff}
+.banner.low{top:auto;bottom:28px}
 .banner{position:absolute;left:10px;right:10px;top:44px;z-index:50;background:#1d2330f2;border:1px solid var(--line);border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;text-align:left;backdrop-filter:blur(14px);animation:drop .3s ease-out}
 @keyframes drop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
 .banner .ico{width:38px;height:38px;border-radius:10px;flex:none}
@@ -383,6 +384,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 
 /* Auftrag */
 .mission{margin:14px 14px 0;padding:14px;border-radius:18px;background:#0d111ae6;border:1px solid var(--line);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:8px}
+.pdots{display:flex;gap:5px;margin:8px 0 2px;padding:0;background:none;border:0;width:100%;cursor:pointer}
+.pdots i{flex:1;height:6px;border-radius:3px;background:#ffffff1f}
+.pdots i.d{background:var(--amber)}
+.pdots i.c{background:#e3a54866;box-shadow:inset 0 0 0 1px var(--amber)}
 .mission .k{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);display:flex;justify-content:space-between;gap:8px}
 .mission .tx{font-size:14.5px;line-height:1.45}
 .mission .clue{font-family:var(--font-display);font-size:18px;line-height:1.3;font-style:italic}
@@ -574,8 +579,8 @@ const CONTENT = {
       src:"Kommissarin Seidl", clue:"Wir treffen uns am Turm von Sankt Martin.",
       task:"Falkenrieds Notizbuch hat ein Zahlenschloss. Daran klebt ein Zettel von ihm.",
       action:"Notizen öffnen" },
-    { id:2, name:"Landschaftshaus", spot:"Altstadt 28, die bemalte Fassade", lat:48.533888, lng:12.150226, revealMin:3, why:"Wer die Hochzeitsrechnung beglichen hat, führt zum Passwort für Falkenrieds Archiv.", seek:"die Herzogswand am Landschaftshaus, Altstadt 28.",
-      src:"Falkenrieds Tagebuch, Eintrag vom 18. Dezember", clue:"Beglichen durch Herzog L…, den Vater des Bräutigams. Wer es war, steht an einer Wand in der Altstadt, Hausnummer 28: drei Mann hoch, zehn Mann breit.",
+    { id:2, name:"Landschaftshaus", spot:"Straße Altstadt, Hausnummer 28, die bemalte Fassade", lat:48.533888, lng:12.150226, revealMin:1.5, why:"Wer die Hochzeitsrechnung beglichen hat, führt zum Passwort für Falkenrieds Archiv.", seek:"die Herzogswand am Landschaftshaus, Altstadt 28.",
+      src:"Falkenrieds Tagebuch, Eintrag vom 18. Dezember", clue:"Beglichen durch Herzog L…, den Vater des Bräutigams. Wer es war, steht an einer Wand in der Straße Altstadt, Hausnummer 28: drei Mann hoch, zehn Mann breit.",
       task:"Dreißig Herzöge, eine Familie. Falkenried hat vier von ihnen fotografiert. Findet jeden an der Wand, dann klärt sich die Rechnung.",
       action:"Eingeklebte Fotos ansehen" },
     { id:3, name:"Denkmal Ludwigs des Reichen", spot:"Dreifaltigkeitsplatz", lat:48.532417, lng:12.149794, why:"Im Archiv liegt als Kopie, was der Täter vom Tatort mitgenommen hat.", seek:"das Denkmal Ludwigs des Reichen und die Jahreszahl auf seinem Sockel.",
@@ -598,7 +603,7 @@ const CONTENT = {
       src:"Aussage der Zeugin Rosa Brandl", clue:"Der Wagen soll die Stadt durch das Tor verlassen, über dem die drei Helme hängen.",
       task:"Die Kripo hat eine verschlüsselte Nachricht vom Tatabend in Falkenrieds Postfach gelegt. Den Schlüssel verrät seine Aufnahme der Sage vom Ritter am Ländtor.",
       action:"Postfach öffnen" },
-    { id:8, name:"Ringelstecherwiese", spot:"Treffpunkt am Christkindlmarkt", lat:48.532814, lng:12.146553, r:200, /* große Wiese: großzügiger Umkreis */ why:"Hier sollte die Übergabe stattfinden. Seidl wartet dort mit Notar Mair auf eure Beweise.", seek:"die Ringelstecherwiese am Rand der Altstadt.",
+    { id:8, name:"Ringelstecherwiese", spot:"Treffpunkt am Christkindlmarkt", lat:48.532814, lng:12.146553, r:200, named:true, /* große Wiese: großzügiger Umkreis; der Ort wird im Hinweis genannt, darum sofort aufdecken */ why:"Hier sollte die Übergabe stattfinden. Seidl wartet dort mit Notar Mair auf eure Beweise.", seek:"die Ringelstecherwiese am Rand der Altstadt.",
       src:"Abholauftrag vom Tatabend", clue:"Übergabe: Ringelstecherwiese, sobald die Ware greifbar ist.",
       task:"Seidl und Notar Mair warten hier. Mair gibt die Kassette erst heraus, wenn ihr beweist, wer es war.",
       action:"Anklage erheben" }
@@ -640,7 +645,7 @@ const CONTENT = {
     { date:"Donnerstag, 10. Dezember 2026", fk:"fassade", html:"Lange vor dem Haus der Landstände gestanden. Drei Reihen, dreißig Herzöge. Ein Foto der ganzen Wand, fest eingeklebt. Was ich darauf gefunden habe, schreibe ich nicht offen hin:<div class=\"glued\"><img src=\"img/fassade_wand.jpg\" alt=\"Foto der bemalten Fassade des Landschaftshauses\" style=\"width:100%;display:block;border-radius:4px\"></div>" },
     { date:"Samstag, 12. Dezember 2026", html:"Tobias war wieder da. Mein Neffe hat wieder nach Geld gefragt.<span class=\"red\">Nein.</span>" },
     { date:"Donnerstag, 17. Dezember 2026", start:true, html:"Für den, der das hier liest: Alles beginnt mit einer Hochzeit.<div class=\"couple\"><figure><img src=\"img/hist_georg.jpg\" alt=\"\"><figcaption><b>Georg</b>der Bräutigam, 20<br>Sohn des Herzogs von Landshut</figcaption></figure><span class=\"amp\">∞</span><figure><img src=\"img/hist_hedwig.jpg\" alt=\"\"><figcaption><b>Hedwig</b>die Braut, 18<br>Tochter des Königs von Polen</figcaption></figure></div>Am 14. November 1475 heirateten sie in St. Martin. Die Landshuter Hochzeit, eines der größten Feste des Mittelalters.<span class=\"red\">Blättert um: die Rechnung.</span>" },
-    { date:"Freitag, 18. Dezember 2026", html:"Meine Abschrift der Hochzeitsrechnung von 1475:<table style=\"margin-top:8px\"><tr><td>Ochsen</td><td>323</td></tr><tr><td>Schweine</td><td>285</td></tr><tr><td>Ungarische Schafe</td><td>1.133</td></tr><tr><td>Gänse</td><td>11.500</td></tr><tr><td>Hühner</td><td>40.000</td></tr><tr><td>Eier</td><td>194.345</td></tr></table><span class=\"red\">Beglichen durch Herzog %%ZAHLER%%, den Vater des Bräutigams.</span><br>Die Tinte ist verwischt. Wer es war, steht an einer Wand in der Altstadt, Hausnummer 28. Die ganze Familie, drei Mann hoch und zehn Mann breit." },
+    { date:"Freitag, 18. Dezember 2026", html:"Meine Abschrift der Hochzeitsrechnung von 1475:<table style=\"margin-top:8px\"><tr><td>Ochsen</td><td>323</td></tr><tr><td>Schweine</td><td>285</td></tr><tr><td>Ungarische Schafe</td><td>1.133</td></tr><tr><td>Gänse</td><td>11.500</td></tr><tr><td>Hühner</td><td>40.000</td></tr><tr><td>Eier</td><td>194.345</td></tr></table><span class=\"red\">Beglichen durch Herzog %%ZAHLER%%, den Vater des Bräutigams.</span><br>Die Tinte ist verwischt. Wer es war, steht an einer Wand in der Straße Altstadt, Hausnummer 28. Die ganze Familie, drei Mann hoch und zehn Mann breit." },
     { date:"Samstag, 19. Dezember 2026, morgens", html:"Heute Abend sage ich es allen. Die Gäste kommen um sieben. Nach dem Dessert.<br><br>Es gehört nicht mir. Es gehört dieser Stadt.<span class=\"red\">Und wenn mir etwas zustößt: Notar Mair weiß, was zu tun ist.</span>" }
   ]
 };
@@ -668,7 +673,7 @@ function goTeam(code){ try { localStorage.setItem(TEAM_LS, code); } catch(e) {} 
 function leaveTeam(){ try { localStorage.removeItem(TEAM_LS); } catch(e) {} location.replace(location.pathname); }
 const KEY = "falkenried-v2-" + TEAM;
 /* Gemeinsam für alle Handys des Teams */
-const SHARED = ["stage","phase","revealed","apps","evidence","voicemails","notes","st","ending","struck","hintsOpen","events","locks","devices","solvedBy","rev","resetAt","goAt","acks","mustSee","startedAt","heard","teamName","teamLocked","boxCode"];
+const SHARED = ["stage","phase","revealed","apps","evidence","voicemails","notes","st","ending","struck","hintsOpen","events","locks","devices","solvedBy","rev","resetAt","goAt","acks","mustSee","startedAt","heard","teamName","teamLocked","boxCode","solo","firedBy","lastBy","solvers"];
 const fresh = () => ({ stage:1, phase:"go", revealed:{ 1:true }, apps:[], evidence:[], voicemails:[], notes:[], st:{}, ending:null, struck:[], hintsOpen:{},
   events:[], locks:{}, devices:{}, solvedBy:null, rev:0, resetAt:0, goAt:{}, acks:{}, mustSee:[], heard:{},
   /* nur auf diesem Handy */
@@ -792,7 +797,7 @@ function renderDots(){ const d = $("#dots"); if (d) d.innerHTML = [0,1,2,3].map(
 function checkPin(){
   if (pin === CONTENT.pin) {
     S.unlocked = true; if (!S.startedAt) S.startedAt = Date.now(); save(); pin = ""; renderHome();
-    askName(() => showCast(() => showInterrogations(() => { processEvents(); renderHome(); if (S.stage === 1 && S.phase === "go") setTimeout(() => toast("Seidl wartet am Turm von St. Martin. Tippt dort auf „Wir sind da“."), 600); })));
+    askName(() => showCast(() => showInterrogations(() => howTo(() => { processEvents(); renderHome(); if (S.stage === 1 && S.phase === "go") setTimeout(() => toast("Seidl wartet am Turm von St. Martin. Tippt dort auf „Wir sind da“."), 600); }))));
   } else {
     const d = $("#dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
     $("#pinhint").textContent = "Falscher Code. Hört Seidls Nachricht noch einmal an.";
@@ -1084,16 +1089,16 @@ function missionCard(){
   if (viaPending()) {
     const wall = CONTENT.stations.find(x => x.id === 2), ok = nearPoint(wall);
     return `<section class="mission" aria-label="Zwischenstopp">
-      <div class="k"><span>Zwischenstopp</span><span>auf dem Weg zu Station 4</span></div>${newsBar()}${memoRow()}
+      <div class="k"><span>Zwischenstopp</span><span>auf dem Weg zu Station 4</span></div>${progressDots()}${newsBar()}${memoRow()}
       <div class="clue">„Einer fehlt noch an der Herzogswand. Geht zurück, bevor ihr weiterzieht.“</div><div class="place" style="margin-top:-4px">– Falkenrieds Memo am Denkmal</div>
-      <div class="place">Ziel: <b>Herzogswand</b> · Altstadt 28, das Landschaftshaus</div>
+      <div class="place">Ziel: <b>Herzogswand</b> · Straße Altstadt, Hausnummer 28, das Landschaftshaus</div>
       <div class="acts"><button class="go wide" data-mact="via">${ok ? "Wir sind an der Wand" : "Wir sind an der Wand 🔒"}</button><button class="tip" data-mact="hint">💡 Tipp: Wo ist das?</button></div>
       <div class="place" id="geoTxt">${DEV.noGeo ? "Standortprüfung aus (Testmodus)" : ok ? "Ihr seid an der Wand." : "Geht zum Landschaftshaus, Altstadt 28."}</div></section>`;
   }
   if (S.phase === "go") {
     const shown = S.revealed[st.id];
     return `<section class="mission" aria-label="Aktueller Auftrag">
-      <div class="k"><span>Nächste Spur</span><span>Station ${st.id} von 8</span></div>
+      <div class="k"><span>Nächste Spur</span><span>Station ${st.id} von 8</span></div>${progressDots()}
       ${newsBar()}${memoRow()}<div class="clue">„${esc(st.clue)}“</div>${st.src ? `<div class="place" style="margin-top:-4px">– ${esc(st.src)}</div>` : ""}
       ${st.why ? `<div class="whyrow"><b>Wozu</b>${esc(st.why)}</div>` : ""}
       ${shown ? `<div class="place">Ziel: <b>${esc(st.name)}</b> · ${esc(st.spot)}</div>` : ""}
@@ -1104,7 +1109,7 @@ function missionCard(){
       </div><div class="place" id="geoTxt">${esc(geoText())}</div></section>`;
   }
   return `<section class="mission" aria-label="Aktueller Auftrag">
-    <div class="k"><span>Auftrag · ${esc(st.name)}</span><span>Station ${st.id} von 8</span></div>
+    <div class="k"><span>Auftrag · ${esc(st.name)}</span><span>Station ${st.id} von 8</span></div>${progressDots()}
     ${newsBar()}<div class="tx">${esc(S.ending ? "Fall abgeschlossen. Danke, Ermittler." : (st.id === 8 && S.st.accused ? ""+(S.st.named && S.boxCode ? "Stellt den Code am Zahlenschloss ein und öffnet die Kassette." : "Mair hat euch die Kassette übergeben. Öffnet sie im Tresor.") : st.task))}</div>
     ${S.ending ? `<div class="acts"><button class="go wide" data-mact="ending">Auflösung ansehen</button></div>` : `<div class="acts"><button class="go wide" data-mact="action">${esc(st.id === 8 && S.st.accused ? "Tresor öffnen" : st.action)}</button><button class="tip" data-mact="hint">💡 Tipp zum Rätsel</button></div>`}
   </section>`;
@@ -1114,6 +1119,7 @@ document.addEventListener("click", e => {
   const st = curStation(), act = b.dataset.mact;
   if (act === "reveal") { if (revealLeft() > 0) return; S.revealed[st.id] = true; save(); renderHome(); }
   if (act === "map") openMap();
+  if (act === "progress") showProgress();
   if (act === "via") { if (!nearPoint(CONTENT.stations.find(x => x.id === 2))) { toast("Ihr seid noch nicht an der Herzogswand, Altstadt 28."); return; } closeSheet(); if (!ackGate()) return; openVia(); }
   if (act === "arrive") { if (!nearTarget()) { toast(geoText()); return; } S.phase = "task"; S.revealed[st.id] = true; save(); renderHome(); }
   if (act === "action") { closeSheet(); if (!ackGate()) return; PUZZLE[st.id](); }
@@ -1124,7 +1130,7 @@ document.addEventListener("click", e => {
 });
 function advance(from){
   if (from && S.stage !== from) return; /* doppeltes Tippen schaltet nicht zwei Stationen weiter */
-  S.solvedBy = DEV.name || "Jemand";
+  S.solvedBy = DEV.name || "Jemand"; S.solvers = S.solvers || {}; if (from && !S.solvers[from]) S.solvers[from] = DEV.name || "";
   S.stage = Math.min(S.stage + 1, CONTENT.stations.length); S.phase = "go";
   S.goAt = S.goAt || {}; if (!S.goAt[S.stage]) S.goAt[S.stage] = Date.now();
   save();
@@ -1265,7 +1271,7 @@ function openMap(){
 const showable = id => !!(CONTENT.messages[id] || CONTENT.voice[id] || INFOS[id]);
 function fire(id){
   if (CONTENT.voice[id] && autoVoice === id && (S.seen || []).includes(id)) return newVoice(id);   /* nach Zurückspringen: Memo trotzdem zeigen */
-  if (!S.events.includes(id)) { S.events.push(id); S.mustSee = S.mustSee || []; if (showable(id) && !S.mustSee.includes(id)) S.mustSee.push(id); save(); }
+  if (!S.events.includes(id)) { S.firedBy = S.firedBy || {}; if (!S.firedBy[id]) S.firedBy[id] = DEV.id; S.events.push(id); S.mustSee = S.mustSee || []; if (showable(id) && !S.mustSee.includes(id)) S.mustSee.push(id); save(); }
   playEvent(id);
 }
 function processEvents(){ if (!S.unlocked) return; (S.events || []).forEach(id => playEvent(id)); }
@@ -1273,6 +1279,12 @@ function playEvent(id){
   if (!S.unlocked) return;
   if (S.seen.includes(id)) return;
   S.seen.push(id); localSave();
+  const by = (S.firedBy || {})[id];
+  if ((CONTENT.calls[id] || CONTENT.voice[id]) && by && by !== DEV.id && activeDevices().some(([d]) => d === by)) {
+    if ($("#call") || $("#sheet") || $("#cut")) { S.seen = S.seen.filter(x => x !== id); setTimeout(() => playEvent(id), 2500); return; }
+    if (CONTENT.voice[id] && !S.voicemails.includes(id)) { S.voicemails.push(id); save(); }
+    return listenAlong(id, by);
+  }
   if (CONTENT.calls[id]) { if ($("#call")) { S.seen = S.seen.filter(x => x !== id); setTimeout(() => playEvent(id), 4000); return; } return incomingCall(id); }
   if (CONTENT.voice[id] && SEIDL_CALLS(id)) { if ($("#call") || $("#sheet")) { S.seen = S.seen.filter(x => x !== id); setTimeout(() => playEvent(id), 2500); return; }
     if (!S.voicemails.includes(id)) S.voicemails.push(id); save(); return incomingCall(id); }
@@ -1283,6 +1295,67 @@ function playEvent(id){
   S.unread++; if (!S.fired.includes(id)) S.fired.push(id); save();
   if (!$("#win")) renderHome();
   enqueueShow(() => showMessage(id), id);
+}
+/* Ein Handy spielt vor: Memos und Anrufe klingeln nur auf dem Handy, das sie ausgelöst hat. Die anderen hören mit. */
+function listenAlong(id, by){
+  const C = CONTENT.calls[id] || CONTENT.voice[id], call = !!CONTENT.calls[id] || SEIDL_CALLS(id);
+  const who = ((S.devices || {})[by] || {}).name || "einem anderen Handy";
+  sheet(`${C.photo ? `<img src="${C.photo}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;float:right;margin-left:10px">` : ""}<div class="kind">${call ? "Anruf" : C.memo ? "Memo von Falkenried" : "Sprachnachricht"} · ${esc(C.from)}</div>
+    <h2>${call ? `${esc(C.from)} ruft bei ${esc(who)} an` : `${esc(who)} spielt es gerade ab`}</h2>
+    <p>Hört bei ${esc(who)} mit, dann muss es nicht auf jedem Handy laufen.</p>
+    <details class="trx"><summary>Text lesen</summary><div class="transcript">${esc(C.text)}</div></details>
+    <div class="grid2" style="margin-top:10px"><button class="btn" id="laSelf" style="margin:0">Selbst anhören</button><button class="btn primary" id="laDone" style="margin:0">Haben wir gehört</button></div>`);
+  const sh = $("#sheet"); if (sh) sh.dataset.ack = id;
+  const finish = () => { const w = $("#sheet"); if (w) w._user = true; closeSheet();
+    if (CONTENT.calls[id] && !S.calls.some(c => c.id === id)) { S.calls.push({ id, from:C.from, time:nowStr(), missed:false, dur:"bei " + who + " mitgehört" }); save(); }
+    if (AFTER_CALL[id]) AFTER_CALL[id](); if (!$("#win")) renderHome(); };
+  $("#laDone").onclick = finish;
+  $("#laSelf").onclick = () => { const w = $("#sheet"); if (w) w._user = true; closeSheet(); if (call) incomingCall(id); else playVoice(id, true); };
+}
+/* Fortschritt: acht Stationen, gelöste mit Namen */
+function progressDots(){
+  const cur = S.ending ? 9 : S.stage;
+  return `<button class="pdots" data-mact="progress" aria-label="Fortschritt">${CONTENT.stations.map(x => `<i class="${x.id < cur ? "d" : x.id === cur ? "c" : ""}"></i>`).join("")}</button>`;
+}
+function showProgress(){
+  const cur = S.ending ? 9 : S.stage, sv = S.solvers || {};
+  sheet(`<div class="kind">Euer Fortschritt</div><h2>${Math.min(cur - 1, 8)} von 8 Stationen gelöst</h2>
+    ${CONTENT.stations.map(x => `<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><b style="width:22px;color:${x.id < cur ? "var(--amber)" : "var(--muted)"}">${x.id < cur ? "✓" : x.id}</b>
+      <span style="flex:1">${x.id < cur || (x.id === cur && (S.phase === "task" || S.revealed[x.id])) ? esc(x.name) : "???"}</span><span style="color:var(--muted);font-size:13px">${x.id < cur ? (sv[x.id] ? "gelöst von " + esc(sv[x.id]) : "gelöst") : x.id === cur ? "jetzt" : ""}</span></div>`).join("")}
+    <button class="btn primary" data-close style="margin-top:12px">Schließen</button>`);
+}
+/* Gemeinsam geschafft: was ein anderes Handy gelöst hat, mit Lösung und Fund */
+const SOLVED = {
+  1:["Falkenrieds Notizbuch ist offen","Der Turm von St. Martin ist 130 Meter hoch.","Falkenrieds Tagebuch mit der Hochzeitsrechnung von 1475."],
+  2:["Die Rechnung ist geklärt","Bezahlt hat Ludwig der Reiche, Vater des Bräutigams (mittlere Reihe, Platz 9).","Falkenrieds Randnotiz: Ludwig steht noch einmal in der Stadt, aus Bronze."],
+  3:["Falkenrieds Archiv ist offen","Passwort 1858, auf dem Sockel als MDCCCLVIII.","Ein Memo von Falkenried und seine Mappe mit zwei Listen."],
+  4:["Die Mappe ist offen","Wappenschloss: 3 · Helm · Rot. 1503 fehlen die Stücke 2, 5 und 7.","Das Motiv: Rubinbrosche, zehn Taler, Familiensiegel."],
+  5:["Der Brief ist gefälscht","Die Stadtresidenz wurde erst 1536 begonnen, nicht 1503.","Die Datei wurde unter HDORN erstellt."],
+  6:["Die Haustechnik ist ausgewertet","Tobias sagt die Wahrheit, Mair halb, Clara Weiß und Dr. Dorn lügen. Karte R7 zeigt nur, welche Karte benutzt wurde.","Die Aussage der Zeugin Rosa Brandl."],
+  7:["Die Nachricht ist entschlüsselt","ABHOLUNG: sieben Buchstaben zurück. Kein Alibi hat nur Dr. Helena Dorn.","Der Abholauftrag: Anbieterin HD, Käufer CW-04."]
+};
+function solvedCard(n){
+  const T = SOLVED[n]; if (!T) return;
+  const who = (S.solvers || {})[n] || S.solvedBy || "Jemand aus eurem Team";
+  sheet(`<div style="text-align:center;margin:2px 0 10px"><div style="font-size:40px;line-height:1">🎉</div>
+      <div class="kind" style="margin-top:6px;color:var(--amber)">Station ${n} gemeinsam geschafft</div><h2 style="margin:4px 0 0">${esc(who)}: ${esc(T[0])}</h2></div>
+    <div class="hint"><h3>Die Lösung</h3><p style="margin:4px 0 0">${esc(T[1])}</p></div>
+    <div class="hint" style="margin-top:8px"><h3>Gefunden</h3><p style="margin:4px 0 0">${esc(T[2])}</p></div>
+    <p style="color:var(--muted);font-size:13px;margin-top:10px">Ihr müsst hier nichts mehr lösen. Oben steht schon die nächste Spur.</p>
+    <button class="btn primary" data-close>Weiter zu Station ${n + 1}</button>`);
+}
+/* Zwischenschritte anderer Handys kurz melden */
+function stepNews(b){
+  b = b || {}; const a = S.st || {}, who = S.lastBy || "Jemand";
+  const f0 = ((b.s2 || {}).found || []).length, f1 = ((a.s2 || {}).found || []).length;
+  if (f1 > f0 && FACADE_TARGETS[f1 - 1]) return toast(`${who} hat ${FACADE_TARGETS[f1 - 1].title.replace(/^Der /, "den ")} gefunden (${f1} von ${FACADE_TARGETS.length}).`);
+  if ((a.s4 || {}).seal && !(b.s4 || {}).seal) return toast(`${who} hat das Wappenschloss geöffnet. Jetzt die Listen vergleichen.`);
+  if ((a.s6 || {}).open && !(b.s6 || {}).open) return toast(`${who}: Runde um die Kirche geschafft, die Haustechnik ist offen.`);
+  const j0 = (b.s6 || {}).judged || 0, j1 = (a.s6 || {}).judged || 0;
+  if (j1 > j0) return toast(`${who} hat Aussage ${j1} von 4 geprüft.`);
+  if ((a.s7 || {}).decoded && !(b.s7 || {}).decoded) return toast(`${who} hat die Nachricht entschlüsselt: ABHOLUNG.`);
+  const q0 = b.accQ || 0, q1 = a.accQ || 0;
+  if (q1 > q0) return toast(`${who} hat Seidls Frage ${q1} von 4 beantwortet.`);
 }
 /* Alles, was neu hereinkommt (Nachrichten, Sprachnachrichten, Memos), wird dem Spieler einzeln gezeigt,
    nacheinander und erst, wenn gerade kein anderes Fenster oder Anruf offen ist. */
@@ -1346,7 +1419,8 @@ function banner(title, text, onTap, app){
   const b = document.createElement("button"); b.className = "banner"; b.id = "banner"; const A = APPS[app] || APPS.nachrichten;
   b.innerHTML = `<span class="ico" style="background:${A.bg}">${svg(app ? A.icon : "msg")}</span><span class="main"><b>${esc(title)}</b><span>${esc(text)}</span></span>`;
   b.onclick = () => { b.remove(); onTap(); };
-  layer.appendChild(b); setTimeout(() => b.remove(), app ? 9000 : 6000);
+  if ($("#win")) b.classList.add("low");   /* nicht über Titelzeile und Zurück-Knopf */
+  layer.appendChild(b); setTimeout(() => b.remove(), app ? 7000 : 5000);
 }
 
 let callTimer = null;
@@ -1576,7 +1650,7 @@ function tatortSVG(){
    ============================================================ */
 const isMember = () => { const d = (S.devices || {})[DEV.id]; return !!(d && d.name && !d.removed && DEV.name); };
 const teamBlocked = () => !!S.teamLocked && !isMember();
-const teamLabel = () => S.teamName ? `Team „${S.teamName}“` : "Ermittlungsgruppe 1475";
+const teamLabel = () => S.solo ? "Einzelermittlung" : S.teamName ? `Team „${S.teamName}“` : "Ermittlungsgruppe 1475";
 const members = () => Object.entries(S.devices || {}).filter(([id, v]) => v.name && !v.removed);
 let introTimer = null;
 function renderBlocked(){
@@ -1677,10 +1751,12 @@ function renderIntro(step){
       <button class="btn primary" id="vsPlay">▶ Nachricht von Seidl abspielen</button>
       <div class="vtx" id="vsTx">${esc(V.text)}</div>
       <p id="vsHint" style="color:var(--muted);font-size:13px">Hört die Nachricht an. Darin steht der Code für Falkenrieds Handy.</p>
+      <button class="btn" id="vsRead" style="margin-top:-4px">Lieber lesen statt hören</button>
       <button class="btn" id="toReport" disabled>Weiter zum Bericht</button></div>`;
     const btn = $("#vsPlay"), next = $("#toReport");
     const unlockNext = () => { DEV.vsDone = "r" + (S.resetAt || 0); saveDev(); next.disabled = false; next.classList.add("primary"); btn.classList.remove("primary"); $("#vsHint").textContent = "Merkt euch den Code: 1475."; };
     if (DEV.noLimit || DEV.vsDone === "r" + (S.resetAt || 0)) unlockNext();
+    $("#vsRead").onclick = () => { stopAudio(); btn.textContent = "▶ Nachricht von Seidl abspielen"; $("#vsTx").innerHTML = `<b>${esc(V.text)}</b>`; $("#vsRead").remove(); unlockNext(); };
     const show = n => { if (!$("#vsTx")) return; $("#vsTx").innerHTML = `<b>${esc(V.text.slice(0, n))}</b>${esc(V.text.slice(n))}`; };
     btn.onclick = () => {
       if (curAudio && !curAudio.paused) { stopAudio(); btn.textContent = "▶ Weiter abspielen"; return; }
@@ -1734,8 +1810,10 @@ function renderIntro(step){
       ${joinBox()}
       <button class="btn" id="tmShare">Link teilen statt QR-Code</button>
       <p style="color:var(--muted);font-size:13px">Wenn alle eingetragen sind, schließt einer das Team ab. Danach kann niemand mehr dazukommen.</p>
-      <button class="btn primary" id="tmLock">Team ist komplett · ${list.length} ${list.length === 1 ? "Person" : "Personen"}</button><p id="tmMsg" style="font-size:13px"></p></div>`;
+      <button class="btn primary" id="tmLock">Team ist komplett · ${list.length} ${list.length === 1 ? "Person" : "Personen"}</button><p id="tmMsg" style="font-size:13px"></p>
+      ${list.length === 1 ? `<button class="btn" id="tmSolo">Ich spiele allein</button>` : ""}</div>`;
     $("#tmShare").onclick = shareLink;
+    const solo = $("#tmSolo"); if (solo) solo.onclick = () => { if (members().length !== 1) return renderIntro("team"); S.solo = true; S.teamLocked = true; save(); go("upload"); };
     let armed = false, typing = false;
     $("#tmName").addEventListener("input", () => { typing = true; });
     $("#tmNameGo").onclick = () => { const v = $("#tmName").value.trim(); if (!v) return; S.teamName = v.slice(0, 28); save(); typing = false; renderIntro("team"); };
@@ -2342,7 +2420,9 @@ PUZZLE_7 = function(){
   if (!st.decoded) {
     openWin("Postfach", `<div class="hint"><h3>Von der Kripo abgelegt · gefunden auf Falkenrieds Archiv-Server</h3><p style="font-family:var(--font-mono);font-size:22px;letter-spacing:.15em;margin-top:8px">HIOVSBUN</p>
       <p style="margin-top:8px">Seidl: „Jeder Buchstabe wurde nach vorn geschoben. Falkenried hatte im selben Ordner eine Aufnahme: die Sage vom Ritter am Ländtor. Hört sie euch am Tor an.“</p>
-      <button class="btn" id="sagePlay" style="margin-top:4px">▶ Die Sage vom Ritter am Ländtor</button></div>
+      <button class="btn" id="sagePlay" style="margin-top:4px">▶ Die Sage vom Ritter am Ländtor</button>
+      <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Mitlesen (laut ist es am Tor schwer zu hören, Handy ans Ohr halten hilft)</summary>
+      <p style="font-size:14px;margin:6px 0 0">„Am Ländtor erzählen sich die Leute eine alte Geschichte. Im Kriegsjahr 1504, in einer Nacht ohne Mond, schlug die Glocke von St. Martin die volle Stunde. Bei jedem Schlag kam ein Ritter näher, und beim letzten ritt er durch dieses Tor hinaus zur Isar. Unter seinem Mantel trug er etwas, das niemand sehen durfte. Seither, sagt man, hört man ihn wieder, wenn die Glocke diese Stunde schlägt. Hört genau hin, und zählt mit.“<br><i>Danach schlägt die Glocke. Die Schläge hört ihr nur in der Aufnahme.</i></p></details></div>
       <div class="abc">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c => `<button type="button" data-ch="${c}">${c}</button>`).join("")}<button type="button" class="del" data-ch="del" aria-label="Löschen">⌫</button></div>
       <label for="dec" style="font-size:13px;color:var(--muted)">Entschlüsselte Nachricht</label><input class="field" id="dec" autocomplete="off" autocapitalize="characters">
       <button class="btn primary" id="decGo">Prüfen</button><p id="dMsg" class="empty" style="padding:8px 0"></p>`);
@@ -2678,7 +2758,7 @@ function refreshPuzzle(){
   if (PZ_WIN[t] === S.stage && S.phase === "task" && !(t === "Notizen" && !$("#nm1"))) PUZZLE[S.stage]();
 }
 function adoptRemote(state, ver, merging){
-  const before = { stage:S.stage, resetAt:S.resetAt, rev:S.rev, sub:JSON.stringify([S.st, S.struck]) };
+  const before = { stage:S.stage, resetAt:S.resetAt, rev:S.rev, sub:JSON.stringify([S.st, S.struck]), st:clone(S.st) };
   if (state.resetAt && state.resetAt !== S.resetAt && state.resetAt > (S.resetAt || 0)) {
     S = Object.assign(fresh(), clone(state)); S.unlocked = false; S.introSeen = false; /* neue Runde: alle starten mit dem Intro */
     version = ver; base = clone(state); localSave();
@@ -2698,9 +2778,11 @@ function adoptRemote(state, ver, merging){
     if ($("#win")) closeWin();
     if (!$("#call")) closeSheet();
     renderHome();
-    if (S.stage > before.stage) setTimeout(() => toast(`${S.solvedBy || "Jemand"} hat Station ${before.stage} gelöst.`), 300);
-  } else if (!$("#win")) renderHome();
-  else if (JSON.stringify([S.st, S.struck]) !== before.sub) refreshPuzzle();
+    if (S.stage > before.stage && !$("#call")) solvedCard(S.stage - 1);
+  } else {
+    if (JSON.stringify([S.st, S.struck]) !== before.sub) stepNews(before.st);
+    if (!$("#win")) renderHome(); else if (JSON.stringify([S.st, S.struck]) !== before.sub) refreshPuzzle();
+  }
   checkStrikes();
 }
 /* Lesen und Schreiben nur über Funktionen mit Teamcode (die Tabelle selbst ist für Besucher gesperrt).
@@ -2793,14 +2875,14 @@ function wrong(key){
   if (activeDevices().every(([id]) => L.ids.includes(id))) { L.round++; L.ids = []; save(); if (n > 1) setTimeout(() => toast("Alle lagen einmal falsch. Jeder hat wieder einen Versuch."), 600); return; }
   save(); setTimeout(() => showLock(key), 1100);
 }
-function right(key){ S.locks = S.locks || {}; const L = S.locks[key]; if (L) { L.round++; L.ids = []; } }
+function right(key){ S.lastBy = DEV.name || ""; S.locks = S.locks || {}; const L = S.locks[key]; if (L) { L.round++; L.ids = []; } }
 
 /* ============================================================
    Unterwegs: Ort erst nach 5 Minuten aufdecken, "Wir sind da" nur im Umkreis von 50 m
    ============================================================ */
-const REVEAL_MS_DEFAULT = 5 * 60 * 1000, NEAR_M = 50, NEAR_APPROX_M = 100; /* ungefähre Koordinaten: großzügiger, bis vor Ort geprüft */
+const REVEAL_MS_DEFAULT = 2 * 60 * 1000, NEAR_M = 50, NEAR_APPROX_M = 100; /* ungefähre Koordinaten: großzügiger, bis vor Ort geprüft */
 let geo = { pos:null, acc:null, err:null, watching:false };
-function revealLeft(){ const st = curStation(); if (!st || S.revealed[st.id] || DEV.noTimer) return 0; const t0 = (S.goAt || {})[st.id]; if (!t0) return 0; const ms = st.revealMin ? st.revealMin * 60000 : REVEAL_MS_DEFAULT; return Math.max(0, ms - (Date.now() - t0)); }
+function revealLeft(){ const st = curStation(); if (!st || S.revealed[st.id] || DEV.noTimer || st.named) return 0; const t0 = (S.goAt || {})[st.id]; if (!t0) return 0; const ms = st.revealMin ? st.revealMin * 60000 : REVEAL_MS_DEFAULT; return Math.max(0, ms - (Date.now() - t0)); }
 function revealLabel(){ const l = revealLeft(); if (l <= 0) return "📍 Ort zeigen"; const s = Math.ceil(l / 1000); return `📍 Ort in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function targetDist(){ const st = curStation(); if (!st || !geo.pos) return null; return dist(geo.pos, st); }
 function nearTarget(){
@@ -2813,9 +2895,18 @@ function arriveLabel(){ if (DEV.noGeo || nearTarget()) return "Wir sind da"; ret
 function geoText(){
   if (DEV.noGeo) return "Standortprüfung aus (Testmodus)";
   if (geo.err) return "Standort nicht freigegeben. Bitte im Browser erlauben, sonst lässt sich „Wir sind da“ nicht bestätigen.";
+  if (S.stage === 4 && S.phase === "go" && !(S.st || {}).via4) {   /* Zwischenstopp: Entfernung zur Herzogswand */
+    if (!geo.pos) return "Standort wird gesucht …"; const w = CONTENT.stations.find(x => x.id === 2), dw = dist(geo.pos, w);
+    return nearPoint(w) ? "Ihr seid an der Wand." : `Noch etwa ${dw < 1000 ? Math.round(dw) + " m" : (dw / 1000).toFixed(1).replace(".", ",") + " km"} bis zur Herzogswand.`;
+  }
   const d = targetDist(); if (d === null) return "Standort wird gesucht …";
   if (nearTarget()) return "Ihr seid am Ziel.";
-  return S.revealed[curStation().id] ? `Noch etwa ${d < 1000 ? Math.round(d) + " m" : (d / 1000).toFixed(1).replace(".", ",") + " km"} bis zum Ziel.` : "Ihr seid noch nicht am richtigen Ort.";
+  if (S.revealed[curStation().id]) return `Noch etwa ${d < 1000 ? Math.round(d) + " m" : (d / 1000).toFixed(1).replace(".", ",") + " km"} bis zum Ziel.`;
+  /* Ort noch geheim: grobe Entfernung und wärmer/kälter, damit auch Ortsfremde eine Richtung haben */
+  const key = curStation().id; if (geo.tKey !== key) { geo.tKey = key; geo.tRef = d; geo.trend = 0; }
+  if (Math.abs(d - geo.tRef) >= 20) { geo.trend = d < geo.tRef ? 1 : -1; geo.tRef = d; }
+  const band = d < 150 ? "Ganz nah, unter 150 m." : d < 400 ? "Nah, unter 400 m." : d < 1000 ? "Noch ein Stück, unter 1 km." : "Noch weit, über 1 km.";
+  return band + (geo.trend > 0 ? " Wärmer: ihr kommt näher." : geo.trend < 0 ? " Kälter: ihr entfernt euch." : " Lauft los, das Handy sagt wärmer oder kälter.");
 }
 function startGeo(){
   if (geo.watching || DEV.noGeo || !navigator.geolocation) { if (!navigator.geolocation) geo.err = "none"; return; }
@@ -3222,6 +3313,18 @@ function tickMission(){
 }
 setInterval(tickMission, 1000);
 
+/* Kurze Spielerklärung, einmal pro Handy */
+function howTo(then){
+  if (DEV.howto) return then();
+  sheet(`<div class="kind">So funktioniert's</div><h2>Drei Dinge, dann geht's los</h2>
+    <div style="display:grid;gap:12px;margin:10px 0 14px">
+      <div style="display:flex;gap:12px"><b style="font-size:22px;color:var(--amber);width:22px;flex:none">1</b><p style="margin:0"><b>Oben steht immer euer Auftrag.</b> Wohin ihr müsst und was dort zu tun ist.</p></div>
+      <div style="display:flex;gap:12px"><b style="font-size:22px;color:var(--amber);width:22px;flex:none">2</b><p style="margin:0"><b>Unterwegs sagt das Handy wärmer oder kälter.</b> Wer nicht weiterkommt, tippt auf 💡 Tipp. Am Ziel tippt ihr „Wir sind da“.</p></div>
+      <div style="display:flex;gap:12px"><b style="font-size:22px;color:var(--amber);width:22px;flex:none">3</b><p style="margin:0"><b>Falsch geraten?</b> In der Gruppe hat jedes Handy einen Versuch, dann ist der Nächste dran. Allein dürft ihr es sofort nochmal versuchen.</p></div>
+    </div><p style="color:var(--muted);font-size:13px">Ton an: Viele Hinweise kommen als Sprachnachricht. Achtet unterwegs auf den Verkehr.</p>
+    <button class="btn primary" id="howGo">Los geht's</button>`);
+  const b = $("#howGo"); if (b) b.onclick = e => { e.stopPropagation(); DEV.howto = true; saveDev(); const sh = $("#sheet"); if (sh) sh._user = true; closeSheet(); setTimeout(then, 200); };
+}
 /* Startauswahl ohne Teamcode: eine Gruppe startet ein neues Spiel, alle anderen treten mit Code oder QR bei */
 function renderChooser(mode){
   if (mode === "join") {
