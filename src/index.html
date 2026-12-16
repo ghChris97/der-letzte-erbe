@@ -213,6 +213,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
   background-repeat:no-repeat;outline:1px dashed #39ff6a55;box-shadow:0 0 10px #39ff6a44 inset}
 .cctv .cbox.gone{--g:#ffb13d;background:none;outline:none;box-shadow:none}.cctv .cbox.gone span{bottom:auto;top:0}
 .cctv .cbox:nth-child(3),.cctv .cbox:nth-child(3) span i{animation-delay:2.1s}.cctv .cbox:nth-child(3) span em{animation-delay:3.2s}
+.cctv .cbox.left{--g:#ffb13d;background-color:#000b;outline-color:#ffb13d66;box-shadow:none;transition:background-color .4s}.cctv .cbox.left span i{width:auto;animation:none}
 .cctv .cbox.unk{--g:#ff4a3d;outline-color:#ff4a3d66;background-color:#ff4a3d08;box-shadow:0 0 10px #ff4a3d44 inset}
 .cctv .cbox span{position:absolute;left:0;bottom:calc(100% + 3px);white-space:nowrap;font-family:var(--font-mono);font-size:9px;line-height:1.25;color:var(--g);text-shadow:0 0 4px var(--g),0 0 1px #000;background:#000a;padding:2px 4px}
 .cctv .cbox span i{font-style:normal;display:block;overflow:hidden;width:0;animation:ctype .9s 1.3s steps(var(--n)) forwards}
@@ -2367,7 +2368,7 @@ function timelineDetail(id){
 }
 /* Überwachungskameras in der Haustechnik */
 const CAMS = [
-  { id:"terrasse", box:[[63,40,16,60,"Tobias"],[28,31,10.5,36,"M. v. Falkenried"]], img:"img/k_terrasse.jpg", cam:"CAM 1 · TERRASSE", from:"20:44:05", to:"20:58:40", t:"Terrasse 20:44–20:58",
+  { id:"terrasse", box:[[63,40,16,60,"Tobias"],[28,31,10.5,36,"M. v. Falkenried","20:45:10","M. v. Falkenried · 20:45 → Archiv"]], img:"img/k_terrasse.jpg", cam:"CAM 1 · TERRASSE", from:"20:44:05", to:"20:58:40", t:"Terrasse 20:44–20:58",
     txt:"Tobias von Falkenried raucht auf der Terrasse und schaut auf sein Handy. Drinnen sitzt nur noch sein Onkel am Tisch. Um 20:45 steht er auf und geht Richtung Archiv. Um 20:58 geht Tobias wieder hinein.",
     zoom:{ x:28, y:60, z:1.8, mark:[12, 50, 19, 38] }, after:"Vergrößert, durch die Glastür: Am Esstisch ist ein Platz leer. Über der Lehne hängt ein gemustertes Seidentuch, das von Clara Weiß. Von 20:44 bis 20:52 sitzt sie nicht am Tisch." },
   { id:"auto", box:[[25,35,27,36,"Wagen · Dr. H. Dorn"]], img:"img/k_auto.jpg", cam:"CAM 2 · EINFAHRT", from:"20:30:00", to:"20:33:30", t:"Einfahrt 20:30–20:33",
@@ -2388,7 +2389,7 @@ function camList(){ const seen = camsSeen();
 function playCam(id){
   const c = CAMS.find(x => x.id === id); const r = "r" + (S.resetAt || 0);
   sheet(`<div class="kind">Haustechnik · Überwachungskamera</div>
-    <div class="cctv" id="cctv" style="--ox:${c.zoom ? c.zoom.x : 50}%;--oy:${c.zoom ? c.zoom.y : 50}%;--z:${c.zoom ? c.zoom.z : 1}"><div class="cimg" style="background-image:url('${c.img}')"></div><div class="cbx">${(c.box || []).map(b => `<div class="cbox${/\?\?\?/.test(b[4]) ? " unk" : ""}${/ weg$/.test(b[4]) ? " gone" : ""}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"><span><i style="--n:${b[4].length + 2}">&gt; ${esc(b[4])}</i></span></div>`).join("")}</div>${c.zoom ? `<div class="mark" style="left:${c.zoom.mark[0]}%;top:${c.zoom.mark[1]}%;width:${c.zoom.mark[2]}%;height:${c.zoom.mark[3]}%"></div>` : ""}<div class="noise"></div><div class="scan"></div>
+    <div class="cctv" id="cctv" style="--ox:${c.zoom ? c.zoom.x : 50}%;--oy:${c.zoom ? c.zoom.y : 50}%;--z:${c.zoom ? c.zoom.z : 1}"><div class="cimg" style="background-image:url('${c.img}')"></div><div class="cbx">${(c.box || []).map(b => `<div class="cbox${/\?\?\?/.test(b[4]) ? " unk" : ""}${/ weg$/.test(b[4]) ? " gone" : ""}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"${b[5] ? ` data-at="${b[5]}" data-l2="${esc(b[6])}"` : ""}><span><i style="--n:${b[4].length + 2}">&gt; ${esc(b[4])}</i></span></div>`).join("")}</div>${c.zoom ? `<div class="mark" style="left:${c.zoom.mark[0]}%;top:${c.zoom.mark[1]}%;width:${c.zoom.mark[2]}%;height:${c.zoom.mark[3]}%"></div>` : ""}<div class="noise"></div><div class="scan"></div>
       <div class="osd"><span>${esc(c.cam)}</span><span class="rec">REC</span></div><div class="osd2" id="camTs">19.12.2026 ${c.from}</div></div>
     <p id="camTx" style="min-height:3em;margin-top:10px;color:var(--muted)">Aufnahme läuft …</p>
     <div class="grid2"><button class="btn" id="camAgain" style="margin:0">↺ Nochmal</button><button class="btn primary" data-close style="margin:0">Schließen</button></div>`);
@@ -2398,7 +2399,8 @@ function playCam(id){
     clearInterval(tick); const box = $("#cctv"); if (!box) return; box.classList.remove("zoom","marked"); $("#camTx").textContent = "Aufnahme läuft …";
     const a = sec(c.from), b = sec(c.to), t0 = Date.now(), dur = 6000;
     tick = setInterval(() => { const el = $("#camTs"); if (!el) return clearInterval(tick);
-      const f = Math.min(1, (Date.now() - t0) / dur); el.textContent = "19.12.2026 " + fmt(Math.round(a + (b - a) * f));
+      const f = Math.min(1, (Date.now() - t0) / dur), now = Math.round(a + (b - a) * f); el.textContent = "19.12.2026 " + fmt(now);
+      box.querySelectorAll(".cbox[data-at]").forEach(x => { const gone = now >= sec(x.dataset.at); if (gone === x.classList.contains("left")) return; x.classList.toggle("left", gone); const i = x.querySelector("i"); i.textContent = "> " + (gone ? x.dataset.l2 : i.dataset.l1 || (i.dataset.l1 = i.textContent.slice(2))); });
       if (f >= 1) { clearInterval(tick); if (!$("#camTx")) return; $("#camTx").textContent = c.txt;
         if (!DEV.cams || DEV.cams.r !== r) DEV.cams = { r, ids:[] }; if (!DEV.cams.ids.includes(c.id)) { DEV.cams.ids.push(c.id); saveDev(); }
         document.querySelectorAll(`[data-cam="${c.id}"]`).forEach(x => x.classList.add("seen"));
