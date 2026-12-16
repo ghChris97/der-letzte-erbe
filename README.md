@@ -2,7 +2,7 @@
 
 Weihnachtlicher Krimi-Stadtrundgang durch Landshut. Die Spieler ermitteln mit „Falkenrieds Handy“, einer Web-App im Stil eines Smartphones, an acht Stationen der Altstadt.
 
-**Live:** https://der-letzte-erbe.netlify.app (eigenes Team: `?team=name`)
+**Live:** https://der-letzte-erbe.netlify.app (jede Gruppe bekommt beim Start einen eigenen Teamcode, Beitritt per QR-Code oder `?team=code`)
 
 ## Aufbau
 
@@ -25,11 +25,11 @@ npx netlify deploy --prod --dir dist
 
 ## Gemeinsamer Spielstand
 
-Supabase-Projekt `der-letzte-erbe` (Tabelle `games`, Funktion `save_game`). Alle Handys mit derselben Team-Adresse teilen Fortschritt, Ereignisse und Versuchssperren. Ohne Verbindung läuft die App allein auf dem Gerät.
+Supabase-Projekt `der-letzte-erbe`. Gelesen und geschrieben wird nur über Funktionen mit Teamcode (`get_game`, `create_game`, `save_game` …, siehe `supabase/`). Neue Stände melden sich per Realtime-Broadcast, zusätzlich fragt jedes Handy alle 20 s nach. Ohne Verbindung läuft die App allein auf dem Gerät.
 
 ## Spielleitung
 
-Fünfmal auf die Uhrzeit oben links tippen, PIN `1432`: Ereignisse auslösen, Stationen springen, Druckvorlagen, Spielstand zurücksetzen.
+Fünfmal auf die Uhrzeit oben links tippen, PIN (liegt nur gehasht in Supabase, siehe `supabase/README.md`): Ereignisse auslösen, Stationen springen, Druckvorlagen, Spielstand zurücksetzen.
 
 ## Vor Ort gemessen
 

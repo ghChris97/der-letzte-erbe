@@ -196,3 +196,24 @@ Nur noch: Heinrich XVI. → Ludwig IX. (vor der Herzogswand als „L. ?“) → 
 - Spielleitung „Station zurück“ setzt jetzt alles ab dieser Station zurück (Rätsel, Schlösser, Rundgang, Freischaltungen, Beweise, Memos, Nachrichten).
 - Falkenrieds Memo „Der Turm“ (V_TURM) nach dem Rundgang entfernt.
 - Tatzeit 20:48 ist von Anfang an bekannt (Opfer-Steckbrief, Spur 5, Protokoll mit 20:45 Falkenried ins Archiv / 20:48 Tür auf, Karte geschwärzt). Täterwissen im Anruf ist nur noch die Karte R7. Terrassenkamera zeigt Falkenried um 20:45 aufstehen. Clara: Telefonat 20:44–20:50, danach Taxi, 20:52 zurück am Tisch.
+
+---
+
+## 8. Schritt 1 zur Freigabe: viele Gruppen gleichzeitig (16.12.2026, Zweig `claude/project-thread-azcqfr`)
+- Kein gemeinsames Team „haupt“ mehr. Ohne Teamcode zeigt die App eine Startauswahl: „Neues Spiel starten“ (erzeugt einen zufälligen 6-stelligen Code) oder „Einem Team beitreten“ (Code eingeben, wird geprüft). Der Code bleibt auf dem Handy gespeichert.
+- Team-Anmeldung zeigt QR-Code und Teamcode zum Beitreten. Spielleitung: „Dieses Handy: anderes Team / neues Spiel“.
+- Supabase: Zugriff über Funktionen (`supabase/01_rpc_teamcode.sql`, schon angewendet). `supabase/02_lockdown.sql` sperrt die Tabellen für Besucher und wird erst mit dem Deploy angewendet.
+- Abgleich per Realtime-Broadcast (Kanal `team-<code>`) plus Nachfragen alle 20 s, Herzschlag alle 60 s statt 30 s.
+- Spielleitungs-PIN nicht mehr im Quelltext, Prüfung über `check_admin`. Ein Handy mit richtiger PIN bleibt freigeschaltet.
+- Schriften, Leaflet, supabase-js und QR-Bibliothek liegen in `src/vendor/` (keine Google Fonts, keine CDNs mehr).
+- Service Worker lädt alle Bilder und Tonaufnahmen im Hintergrund vor (Liste erzeugt `build.py`).
+
+## 9. Schritt 2: einfacher Einstieg und Gruppen-Gefühl (16.12.2026, gleicher Zweig, PR #3)
+- „Ich spiele allein“ auf der Team-Seite (nur bei 1 Person), Urkunde „Einzelermittlung“.
+- „So funktioniert's“ (3 Punkte) einmal pro Handy nach dem Entsperren.
+- Unterwegs bei geheimem Ziel: grobe Entfernung + wärmer/kälter. Ort-Timer 2 Min. (Herzogswand 1,5), Ringelstecherwiese sofort. Zwischenstopp zeigt die Entfernung zur Herzogswand.
+- „Straße Altstadt, Hausnummer 28“ statt „in der Altstadt“. Sage am Ländtor zum Mitlesen (ohne Glockenzahl). Seidls erste Nachricht: „Lieber lesen statt hören“.
+- Memos und Anrufe klingeln nur auf dem Handy, das sie ausgelöst hat; die anderen bekommen „… ruft bei Anna an, hört mit“ mit Selbst anhören / Text lesen / Haben wir gehört.
+- Löst ein anderes Handy eine Station: Karte „Station N gemeinsam geschafft“ mit Lösung und Fund. Zwischenschritte (Fotos, Wappenschloss, Aussagen, Entschlüsselung, Anklagefragen) als kurze Meldung. Fortschrittsleiste mit 8 Feldern, antippbar (wer was gelöst hat).
+- Station 1 ist ein Schätzduell: jedes Handy schätzt einmal geheim, aufgedeckt wird, wenn alle getippt haben (oder „Nicht warten“). Das Schloss geht immer auf, der Nächste wird Schätzkönig (auch auf der Urkunde).
+- Banner erscheint in offenen Fenstern unten.
