@@ -1,30 +1,25 @@
-# Sage vom Ritter am Ländtor mit der ElevenLabs-Erzählerstimme: Stimme aus tools/tmp/sage_el.wav (Erzähler, Lorenz Beck),
-# danach 7 Glockenschläge und Hufschläge (synthetisch, wie make_sage.py).
-import subprocess, numpy as np, wave, sys
-SR=24000; T="tools/tmp"; N=7
-src=sys.argv[1]
-subprocess.run(["ffmpeg","-y","-loglevel","error","-i",src,"-ar",str(SR),"-ac","1",f"{T}/sage_v.wav"],check=True)
-def bell(dur=2.4):
-    t=np.arange(int(SR*dur))/SR; f=[220,440,660,880,1320]; a=[1,.55,.35,.22,.12]; d=[.9,.7,.5,.35,.25]
-    return sum(ai*np.sin(2*np.pi*fi*t)*np.exp(-t/di) for fi,ai,di in zip(f,a,d))*np.minimum(1,t*200)
-def hoof():
-    n=int(SR*.06); t=np.arange(n)/SR; return np.random.randn(n)*np.exp(-t/.012)*.9 + np.sin(2*np.pi*90*t)*np.exp(-t/.02)
-def gallop(sec=4.5):
-    out=np.zeros(int(SR*sec)); pos=0; step=.32
-    for i in range(int(sec/step)):
-        g=(i/(sec/step)); amp=min(1,0.25+1.6*g) if g<.6 else max(.15,1.6*(1-g))
-        for off in (0,.08,.17):
-            k=int((pos+off)*SR); h=hoof()*amp; out[k:k+len(h)]+=h[:len(out)-k]
-        pos+=step
-    return out
-np.random.seed(7)
-w=wave.open(f"{T}/sage_v.wav"); v=np.frombuffer(w.readframes(w.getnframes()),dtype=np.int16).astype(float)/32768
-v=v/np.max(np.abs(v))*.9
-seg=[v, np.zeros(int(SR*1.2))]
-for i in range(N-1): seg.append(bell()[:int(SR*1.7)]*.5)
-seg.append(bell()*.5*np.linspace(1,0,int(SR*2.4))); seg.append(gallop()*.6); seg.append(np.zeros(int(SR*.8)))
-a=np.concatenate(seg); wind=np.convolve(np.random.randn(len(a)),np.ones(400)/400,mode="same")*.25
-a=a+wind; a=a/np.max(np.abs(a))*.9
-with wave.open(f"{T}/sage.wav","wb") as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(SR); o.writeframes((a*32767).astype(np.int16).tobytes())
-subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"{T}/sage.wav","-b:a","64k","src/audio/SAGE_LAENDTOR.mp3"],check=True)
-print("ok", round(len(a)/SR,1),"s")
+# Sage vom Ritter am Ländtor: Erzählerstimme (ElevenLabs, Lorenz Beck), dann 7 echte Glockenschläge und Hufe
+# (ElevenLabs Sound Effects). Aufruf: python3 tools/make_sage_el.py <stimme.mp3> <glocke.mp3> <hufe.mp3>
+import subprocess, sys, numpy as np, wave
+SR=44100; N=7; STEP=2.6
+def load(f, ss=0.0):
+    raw=subprocess.run(["ffmpeg","-loglevel","error","-ss",str(ss),"-i",f,"-ac","1","-ar",str(SR),"-f","s16le","-"],capture_output=True,check=True).stdout
+    return np.frombuffer(raw,np.int16).astype(float)/32768
+voice, bell, hoof = load(sys.argv[1]), load(sys.argv[2], 0.3), load(sys.argv[3])
+norm=lambda x,p: x/np.max(np.abs(x))*p
+voice=norm(voice,.9); bell=norm(bell,.75); hoof=norm(hoof,.6)
+b0=len(voice)+int(SR*1.2)
+total=b0+int(SR*(STEP*(N-1)))+len(bell)
+h0=b0+int(SR*(STEP*(N-1)+1.4))
+total=max(total,h0+len(hoof))+int(SR*.5)
+a=np.zeros(total); a[:len(voice)]+=voice
+fade=np.ones(len(bell)); cut=int(SR*STEP*1.6); fade[cut:]=0; fade[int(SR*STEP*1.1):cut]=np.linspace(1,0,cut-int(SR*STEP*1.1))
+for i in range(N):
+    k=b0+int(SR*STEP*i); env=np.ones(len(bell)) if i==N-1 else fade
+    a[k:k+len(bell)]+=bell*env
+a[h0:h0+len(hoof)]+=hoof
+wind=np.convolve(np.random.default_rng(7).standard_normal(total),np.ones(800)/800,mode="same")*.12
+a=a+wind; a=norm(a,.9)
+with wave.open("tools/tmp/sage.wav","wb") as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(SR); o.writeframes((a*32767).astype(np.int16).tobytes())
+subprocess.run(["ffmpeg","-y","-loglevel","error","-i","tools/tmp/sage.wav","-b:a","64k","src/audio/SAGE_LAENDTOR.mp3"],check=True)
+print("ok", round(total/SR,1), "s")
