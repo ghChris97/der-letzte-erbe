@@ -704,6 +704,8 @@ let PUZZLE_2, PUZZLE_3, PUZZLE_4, PUZZLE_5, PUZZLE_6, PUZZLE_7, PUZZLE_8;
 const PUZZLE = { 1:() => openFaceLock(), 2:() => PUZZLE_2(), 3:() => PUZZLE_3(), 4:() => PUZZLE_4(), 5:() => PUZZLE_5(), 6:() => PUZZLE_6(), 7:() => PUZZLE_7(), 8:() => PUZZLE_8() };
 const AFTER_CALL = {};
 const APP_VIEW = { haustechnik:() => (S.stage === 6 && S.phase === "task" ? PUZZLE_6() : akteView(false)), notizen:() => { if (diaryPages().some(d => isNew("notizen", d.key))) nbPage = null; openNotebook(); }, tresor:() => (S.ending ? showEnding() : S.st.named && S.boxCode ? boxOpen() : tresor()) };
+/* Kennung dieser Runde: Merker auf dem Handy gelten nur für dieses Team und diese Runde */
+const roundKey = () => TEAM + ":" + (S.resetAt || 0);
 const localSave = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 const save = () => { localSave(); schedulePush(); };
 
@@ -1691,13 +1693,14 @@ function tatortSVG(){
 }
 
 /* ============================================================
-   Intro (rein digital): Meldung → Seidl stellt sich vor (Sprachnachricht mit Code) → Bericht → Team eintragen → Abbild wird übertragen
+   Intro (rein digital): Team eintragen und abschließen → Meldung → Vorspann → Seidl stellt sich vor (Sprachnachricht mit Code) → Bericht → Abbild wird übertragen
+   Die Geschichte beginnt auf jedem Handy erst, wenn das Team feststeht.
    ============================================================ */
 const isMember = () => { const d = (S.devices || {})[DEV.id]; return !!(d && d.name && !d.removed && DEV.name); };
 const teamBlocked = () => !!S.teamLocked && !isMember();
 const teamLabel = () => S.solo ? "Einzelermittlung" : S.teamName ? `Team „${S.teamName}“` : "Ermittlungsgruppe 1475";
 const members = () => Object.entries(S.devices || {}).filter(([id, v]) => v.name && !v.removed);
-let introTimer = null;
+let introTimer = null, syncReady = false;   /* syncReady: erster Abgleich fertig oder nicht möglich */
 function renderBlocked(){
   clearInterval(introTimer); stopAudio();
   screen.innerHTML = `${statusBar()}<div class="intro" id="blockedScr"><span class="flash">Zugriff gesperrt</span>
@@ -1716,7 +1719,7 @@ function cutscene(frames, onDone){
     + `<div class="shade"></div><div class="bars">${frames.map(() => "<i></i>").join("")}</div><button class="skip" id="cutSkip">Überspringen ›</button><div class="cap" id="cutCap"></div><div class="tap">Tippen für weiter</div>`;
   layer.appendChild(w);
   let k = -1, typing = null, timer = null, ended = false;
-  const finish = () => { if (ended) return; ended = true; clearInterval(typing); clearTimeout(timer); stopAudio(); w.style.transition = "opacity .8s"; w.style.opacity = "0"; setTimeout(() => { w.remove(); if (onDone) onDone(); }, 800); };
+  const finish = () => { if (ended) return; ended = true; clearInterval(typing); clearTimeout(timer); stopAudio(); w.style.transition = "opacity .8s"; w.style.opacity = "0"; setTimeout(() => { if (!w.isConnected) return; w.remove(); if (onDone) onDone(); }, 800); };
   const show = i => {
     if (ended || !w.isConnected) { clearInterval(typing); clearTimeout(timer); return; }   /* Szene wurde inzwischen ersetzt */
     if (i >= frames.length) return finish();
@@ -1759,25 +1762,25 @@ function spurSheet(sp){
   const E = CONTENT.evidence[sp.id];
   sheet(`<div class="kind">Spurensicherung · Spur ${sp.n}</div><img src="${sp.img}" alt="" style="width:100%;border-radius:12px;display:block;margin-bottom:10px"><h2>${esc(E.t.replace(/^Spur \d: /, ""))}</h2><p>${esc(E.d)}</p><button class="btn primary" data-close>Weiter</button>`);
 }
-function spurenSeen(){ const r = "r" + (S.resetAt || 0); return (DEV.spuren && DEV.spuren.r === r) ? DEV.spuren.ids : []; }
-function markSpur(id){ const r = "r" + (S.resetAt || 0); if (!DEV.spuren || DEV.spuren.r !== r) DEV.spuren = { r, ids:[] }; if (!DEV.spuren.ids.includes(id)) DEV.spuren.ids.push(id); saveDev(); addEv(id); }
+function spurenSeen(){ const r = roundKey(); return (DEV.spuren && DEV.spuren.r === r) ? DEV.spuren.ids : []; }
+function markSpur(id){ const r = roundKey(); if (!DEV.spuren || DEV.spuren.r !== r) DEV.spuren = { r, ids:[] }; if (!DEV.spuren.ids.includes(id)) DEV.spuren.ids.push(id); saveDev(); addEv(id); }
 function spurenBild(){ const seen = spurenSeen();
   return `<div class="spurbild"><img src="img/tatort.jpg" alt="Tatortfoto Archivraum mit drei Spurennummern">${SPUREN.map(sp => `<button data-spur="${sp.id}" class="${seen.includes(sp.id) ? "seen" : ""}" style="left:${sp.x}%;top:${sp.y}%" aria-label="Spur ${sp.n}">${sp.n}</button>`).join("")}</div>`; }
 function renderIntro(step){
-  clearInterval(introTimer);
+  clearInterval(introTimer); const cut = $("#cut"); if (cut) cut.remove();
   if (teamBlocked()) return renderBlocked();
-  const saved = DEV.iStep && DEV.iStep.r === (S.resetAt || 0) ? DEV.iStep.s : null;   /* nach Neuladen dort weiter, wo man war */
-  step = step || (isMember() ? "team" : saved || "push");
-  if (step !== "upload") { DEV.iStep = { r:S.resetAt || 0, s:step }; saveDev(); }
+  const round = roundKey();
+  const saved = DEV.iStep && DEV.iStep.r === round ? DEV.iStep.s : null;   /* nach Neuladen dort weiter, wo man war */
+  step = (isMember() && (step || saved)) || "team";   /* ohne Eintrag im Team keine Geschichte */
+  DEV.iStep = { r:round, s:step }; saveDev();
   const go = st => { stopAudio(); renderIntro(st); };
   if (step === "push") {
     const d = new Date().toLocaleDateString("de-DE",{ weekday:"long", day:"numeric", month:"long" });
     screen.innerHTML = `${statusBar()}<div class="screen lock" style="position:relative;flex:1">
       <div class="date">${esc(d)}</div><div class="clock" id="bigclock">${nowStr()}</div>
-      <button class="push" id="pushOpen"><img src="img/seidl_av.jpg" alt=""><span style="flex:1"><span class="w">jetzt</span><b>Kripo Landshut · M. Seidl</b><p>Dringend: Ein Mord in Landshut. Ich brauche eure Hilfe. Bitte sofort öffnen.</p></span></button>
-      <button class="btn installbtn" id="install" style="margin:auto 14px 20px;width:calc(100% - 28px)" ${isStandalone() ? "hidden" : ""}>Erst als App installieren</button></div>`;
+      <button class="push" id="pushOpen"><img src="img/seidl_av.jpg" alt=""><span style="flex:1"><span class="w">jetzt</span><b>Kripo Landshut · M. Seidl</b><p>Dringend: Ein Mord in Landshut. Ich brauche eure Hilfe. Bitte sofort öffnen.</p></span></button></div>`;
     try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e) {}
-    $("#pushOpen").onclick = () => go("vorspann"); $("#install").onclick = installApp; return;
+    $("#pushOpen").onclick = () => go("vorspann"); return;
   }
   if (step === "vorspann") {
     screen.innerHTML = `<div style="flex:1;background:#000"></div>`;
@@ -1797,8 +1800,8 @@ function renderIntro(step){
       <button class="btn" id="vsRead" style="margin-top:-4px">Lieber lesen statt hören</button>
       <button class="btn" id="toReport" disabled>Weiter zum Bericht</button></div>`;
     const btn = $("#vsPlay"), next = $("#toReport");
-    const unlockNext = () => { DEV.vsDone = "r" + (S.resetAt || 0); saveDev(); next.disabled = false; next.classList.add("primary"); btn.classList.remove("primary"); $("#vsHint").textContent = "Merkt euch den Code: 1475."; };
-    if (DEV.noLimit || DEV.vsDone === "r" + (S.resetAt || 0)) unlockNext();
+    const unlockNext = () => { DEV.vsDone = roundKey(); saveDev(); next.disabled = false; next.classList.add("primary"); btn.classList.remove("primary"); $("#vsHint").textContent = "Merkt euch den Code: 1475."; };
+    if (DEV.noLimit || DEV.vsDone === roundKey()) unlockNext();
     $("#vsRead").onclick = () => { stopAudio(); btn.textContent = "▶ Nachricht von Seidl abspielen"; $("#vsTx").innerHTML = `<b>${esc(V.text)}</b>`; $("#vsRead").remove(); unlockNext(); };
     const show = n => { if (!$("#vsTx")) return; $("#vsTx").innerHTML = `<b>${esc(V.text.slice(0, n))}</b>${esc(V.text.slice(n))}`; };
     btn.onclick = () => {
@@ -1819,10 +1822,10 @@ function renderIntro(step){
       <div class="sec" style="margin:4px 0 -4px">Tatortbegehung · tippt jede Spur an</div>
       ${spurenBild()}
       <p style="color:var(--muted);font-size:13px">${all ? "Alle drei Spuren gesichert. Sie liegen jetzt in der Fallakte." : `${seen.length} von ${SPUREN.length} Spuren angesehen.`}</p>
-      ${all ? `<div style="display:flex;gap:12px;align-items:flex-start"><img src="img/seidl_av.jpg" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none"><p style="margin:0"><b>Kommissarin Seidl:</b> „Merkt euch diese drei Spuren. Jetzt tragt euch als Ermittlungsgruppe ein.“</p></div>` : ""}
-      <button class="btn ${all ? "primary" : ""}" id="toTeam" ${all || DEV.noLimit ? "" : "disabled"}>Weiter</button></div>`;
+      ${all ? `<div style="display:flex;gap:12px;align-items:flex-start"><img src="img/seidl_av.jpg" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none"><p style="margin:0"><b>Kommissarin Seidl:</b> „Merkt euch diese drei Spuren. Jetzt bekommt ihr das Abbild von Falkenrieds Handy.“</p></div>` : ""}
+      <button class="btn ${all ? "primary" : ""}" id="toUpload" ${all || DEV.noLimit ? "" : "disabled"}>Weiter</button></div>`;
       document.querySelectorAll("[data-spur]").forEach(b => b.onclick = () => { const sp = SPUREN.find(x => x.id === b.dataset.spur); markSpur(sp.id); spurSheet(sp); const sh = $("#sheet"); if (sh) sh.addEventListener("click", e => { if (e.target.closest("[data-close]")) setTimeout(draw, 50); }); });
-      $("#toTeam").onclick = () => go("team");
+      $("#toUpload").onclick = () => go("upload");
     };
     draw(); return;
   }
@@ -1831,10 +1834,13 @@ function renderIntro(step){
     if (!isMember() && DEV.name && !(((S.devices || {})[DEV.id] || {}).removed) && !teamBlocked()) heartbeat();
     if (!isMember()) {
       screen.innerHTML = `${statusBar()}<div class="intro"><span class="flash" style="background:#3b5b8c">Ermittlungsgruppe</span>
-        <div style="display:flex;gap:12px;align-items:center"><img src="img/seidl_av.jpg" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover"><p style="margin:0"><b>Seidl:</b> „Gebt mir eure Namen. Jeder trägt sich auf seinem eigenen Handy ein.“</p></div>
+        <h1>Wer ermittelt mit?</h1>
+        <p>Jeder trägt sich auf seinem eigenen Handy ein. Der Fall beginnt, sobald euer Team vollständig ist.</p>
         <label for="devName" style="font-size:13px;color:var(--muted)">Dein Vorname</label><input class="field" id="devName" autocomplete="given-name" maxlength="20" value="${esc(DEV.name || "")}">
         <p id="tmMsg" style="color:#ff8a8a;font-size:13px"></p>
-        <button class="btn primary" id="tmGo">Eintragen</button></div>`;
+        <button class="btn primary" id="tmGo">Eintragen</button>
+        <button class="btn installbtn" id="install" ${isStandalone() ? "hidden" : ""}>Erst als App installieren</button></div>`;
+      $("#install").onclick = installApp;
       $("#tmGo").onclick = () => {
         const n = $("#devName").value.trim();
         if (!n) { $("#tmMsg").textContent = "Bitte deinen Vornamen eingeben."; return; }
@@ -1843,7 +1849,12 @@ function renderIntro(step){
       };
       return;
     }
-    if (S.teamLocked) return renderIntro("upload");
+    if (!syncReady) {   /* erst den Teamstand laden, sonst gingen Teamname oder Abschluss beim ersten Abgleich verloren */
+      screen.innerHTML = `${statusBar()}<div class="intro"><span class="flash" style="background:#3b5b8c">Ermittlungsgruppe</span><h1>Euer Team wird geladen …</h1></div>`;
+      introTimer = setInterval(() => { if (syncReady) renderIntro("team"); }, 200);
+      return;
+    }
+    if (S.teamLocked) return renderIntro("push");
     const list = members();
     screen.innerHTML = `${statusBar()}<div class="intro"><span class="flash" style="background:#3b5b8c">Ermittlungsgruppe</span>
       <h1>${esc(S.teamName || "Euer Team")}</h1>
@@ -1852,21 +1863,21 @@ function renderIntro(step){
       <div style="display:grid;gap:8px">${list.map(([id, v]) => `<div class="member"><i>✓</i>${esc(v.name)}${id === DEV.id ? ' <span style="color:var(--muted);font-weight:400">(du)</span>' : ""}</div>`).join("")}</div>
       ${joinBox()}
       <button class="btn" id="tmShare">Link teilen statt QR-Code</button>
-      <p style="color:var(--muted);font-size:13px">Wenn alle eingetragen sind, schließt einer das Team ab. Danach kann niemand mehr dazukommen.</p>
+      <p style="color:var(--muted);font-size:13px">Wenn alle eingetragen sind, schließt einer das Team ab. Danach kann niemand mehr dazukommen, und der Fall beginnt auf allen Handys.</p>
       <button class="btn primary" id="tmLock">Team ist komplett · ${list.length} ${list.length === 1 ? "Person" : "Personen"}</button><p id="tmMsg" style="font-size:13px"></p>
       ${list.length === 1 ? `<button class="btn" id="tmSolo">Ich spiele allein</button>` : ""}</div>`;
     $("#tmShare").onclick = shareLink;
-    const solo = $("#tmSolo"); if (solo) solo.onclick = () => { if (members().length !== 1) return renderIntro("team"); S.solo = true; S.teamLocked = true; save(); go("upload"); };
+    const solo = $("#tmSolo"); if (solo) solo.onclick = () => { if (members().length !== 1) return renderIntro("team"); S.solo = true; S.teamLocked = true; save(); go("push"); };
     let armed = false, typing = false;
     $("#tmName").addEventListener("input", () => { typing = true; });
     $("#tmNameGo").onclick = () => { const v = $("#tmName").value.trim(); if (!v) return; S.teamName = v.slice(0, 28); save(); typing = false; renderIntro("team"); };
     $("#tmLock").onclick = () => {
       if (!S.teamName) { $("#tmMsg").textContent = "Gebt eurem Team zuerst einen Namen."; $("#tmName").focus(); return; }
       if (!armed) { armed = true; $("#tmLock").textContent = "Wirklich abschließen? Nochmal tippen"; $("#tmMsg").textContent = members().map(([i, v]) => v.name).join(", "); return; }
-      S.teamLocked = true; save(); go("upload");
+      S.teamLocked = true; save(); go("push");
     };
     const sig = () => JSON.stringify([members().map(m => m[0]), !!S.teamLocked, S.teamName]); let last = sig();
-    introTimer = setInterval(() => { if (S.teamLocked) renderIntro("upload"); else if (sig() !== last && !armed && !typing) renderIntro("team"); }, 1500);
+    introTimer = setInterval(() => { if (S.teamLocked) renderIntro("push"); else if (sig() !== last && !armed && !typing) renderIntro("team"); }, 1500);
     return;
   }
   if (step === "upload") {
@@ -2100,7 +2111,7 @@ function inv03Html(){ return INV03.map(([room, items]) => `<div class="sec" styl
 function inv75Html(picked, tap){ return INV75.map(([n, t]) => tap ? `<button class="invrow num pick${picked.includes(n) ? " on" : ""}" data-inv="${n}"><b>${n}</b><span>${esc(t)}</span></button>` : `<div class="invrow num"><b>${n}</b><span>${esc(t)}${INV_MISSING.includes(n) ? ' <span style="color:#c0504d">· fehlt 1503</span>' : ""}</span></div>`).join(""); }
 /* Auswahlen beim Rätseln gelten nur für dieses Handy (jeder probiert selbst, gelöst wird gemeinsam) */
 let LOC = (() => { try { return JSON.parse(localStorage.getItem("falkenried-local") || "null") || {}; } catch(e) { return {}; } })();
-function locFor(){ if (LOC.reset !== (S.resetAt || 0)) LOC = { reset:S.resetAt || 0 }; LOC.wh = LOC.wh || [0,0,1];   /* Farbe startet auf Blau, damit nichts schon richtig steht */ LOC.picked = LOC.picked || []; LOC.marks = LOC.marks || {}; LOC.tab = LOC.tab || "75"; return LOC; }
+function locFor(){ if (LOC.reset !== roundKey()) LOC = { reset:roundKey() }; LOC.wh = LOC.wh || [0,0,1];   /* Farbe startet auf Blau, damit nichts schon richtig steht */ LOC.picked = LOC.picked || []; LOC.marks = LOC.marks || {}; LOC.tab = LOC.tab || "75"; return LOC; }
 const saveLoc = () => { try { localStorage.setItem("falkenried-local", JSON.stringify(LOC)); } catch(e) {} };
 const S4 = () => { S.st.s4 = S.st.s4 || { seal:false, picked:[] }; S.st.s4.wh = S.st.s4.wh || [0,0,0]; S.st.s4.picked = S.st.s4.picked || []; return S.st.s4; };
 PUZZLE_4 = function(){
@@ -2383,11 +2394,11 @@ const CAMS = [
   { id:"taxi", box:[[62.5,41,18.5,43,"Clara Weiß"],[3,11,40,20,"Wagen Dr. H. Dorn · weg"]], img:"img/k_taxi.jpg", cam:"CAM 2 · EINFAHRT", from:"21:06:10", to:"21:06:50", t:"Einfahrt 21:06",
     txt:"Ein Taxi hält. Clara Weiß kommt aus dem Haus, zieht im Gehen ihren Mantel an und steigt ein. Der Mercedes von Dr. Dorn steht nicht mehr da." }
 ];
-function camsSeen(){ const r = "r" + (S.resetAt || 0); return (DEV.cams && DEV.cams.r === r) ? DEV.cams.ids : []; }
+function camsSeen(){ const r = roundKey(); return (DEV.cams && DEV.cams.r === r) ? DEV.cams.ids : []; }
 function camList(){ const seen = camsSeen();
   return `<div class="camlist">${CAMS.map(c => `<button data-cam="${c.id}" class="${seen.includes(c.id) ? "seen" : ""}"><img src="${c.img}" alt="">${seen.includes(c.id) ? "✓ " : "▶ "}${esc(c.t)}</button>`).join("")}</div>`; }
 function playCam(id){
-  const c = CAMS.find(x => x.id === id); const r = "r" + (S.resetAt || 0);
+  const c = CAMS.find(x => x.id === id); const r = roundKey();
   sheet(`<div class="kind">Haustechnik · Überwachungskamera</div>
     <div class="cctv" id="cctv" style="--ox:${c.zoom ? c.zoom.x : 50}%;--oy:${c.zoom ? c.zoom.y : 50}%;--z:${c.zoom ? c.zoom.z : 1}"><div class="cimg" style="background-image:url('${c.img}')"></div><div class="cbx">${(c.box || []).map(b => `<div class="cbox${/\?\?\?/.test(b[4]) ? " unk" : ""}${/ weg$/.test(b[4]) ? " gone" : ""}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"${b[5] ? ` data-at="${b[5]}" data-l2="${esc(b[6])}"` : ""}><span><i style="--n:${b[4].length + 2}">&gt; ${esc(b[4])}</i></span></div>`).join("")}</div>${c.zoom ? `<div class="mark" style="left:${c.zoom.mark[0]}%;top:${c.zoom.mark[1]}%;width:${c.zoom.mark[2]}%;height:${c.zoom.mark[3]}%"></div>` : ""}<div class="noise"></div><div class="scan"></div>
       <div class="osd"><span>${esc(c.cam)}</span><span class="rec">REC</span></div><div class="osd2" id="camTs">19.12.2026 ${c.from}</div></div>
@@ -2693,7 +2704,7 @@ function undoFrom(n){
   S.calls = (S.calls || []).filter(c => !ev.includes(c.id));
   if (S.goAt) Object.keys(S.goAt).forEach(k => { if (+k > n) delete S.goAt[k]; });
   showQ.length = 0; localSave();
-  LOC = { reset:S.resetAt || 0 }; saveLoc();   /* Räder, Markierungen usw. auf diesem Handy */
+  LOC = { reset:roundKey() }; saveLoc();   /* Räder, Markierungen usw. auf diesem Handy */
 }
 /* ============================================================
    Zurück-Taste des Handys: navigiert in der App statt sie zu schließen.
@@ -3093,7 +3104,7 @@ function faItems(){
 /* Neu-Zähler: pro Handy, wie bei Messengern */
 const NEWS_KEY = "falkenried-news";
 /* Neuigkeiten pro Handy: jeder Hinweis hat einen Schlüssel. Er gilt als gesehen, sobald er auf diesem Handy geöffnet wurde. */
-function newsAll(){ let a; try { a = JSON.parse(localStorage.getItem(NEWS_KEY) || "{}"); } catch(e) { a = {}; } return a && a._r === (S.resetAt || 0) ? a : { _r:S.resetAt || 0 }; }
+function newsAll(){ let a; try { a = JSON.parse(localStorage.getItem(NEWS_KEY) || "{}"); } catch(e) { a = {}; } return a && a._r === roundKey() ? a : { _r:roundKey() }; }
 function newsSave(a){ try { localStorage.setItem(NEWS_KEY, JSON.stringify(a)); } catch(e) {} }
 function newsSeen(app, ...keys){ const a = newsAll(); a[app] = Array.from(new Set((a[app] || []).concat(keys))); newsSave(a); }
 function isNew(app, key){ return !(newsAll()[app] || []).includes(key); }
@@ -3261,8 +3272,8 @@ const TREE_EDGES = [
 const TW = 112, TH = 56;
 function treeOn(id){ return TREE[id] && TREE_HAS[TREE[id].when](); }
 function treeVisible(){ return Object.keys(TREE).filter(treeOn); }
-function treeSeen(){ try { return JSON.parse(localStorage.getItem("falkenried-tree") || "[]"); } catch(e) { return []; } }
-function treeMark(ids){ try { localStorage.setItem("falkenried-tree", JSON.stringify(ids)); } catch(e) {} }
+function treeSeen(){ try { return JSON.parse(localStorage.getItem("falkenried-tree-" + roundKey()) || "[]"); } catch(e) { return []; } }
+function treeMark(ids){ try { localStorage.setItem("falkenried-tree-" + roundKey(), JSON.stringify(ids)); } catch(e) {} }
 function treeNew(){ const s = treeSeen(); return treeVisible().filter(id => !s.includes(id)); }
 let treeFresh = [];
 function treeEdgeSvg(e){
@@ -3415,6 +3426,7 @@ function joinBox(){
 if (!TEAM) renderChooser();
 else {
   if (teamBlocked()) renderBlocked(); else if (!S.introSeen) renderIntro(); else S.unlocked ? renderHome() : renderLock();
-  syncInit().then(() => { if (S.unlocked) askName(() => processEvents()); });
+  setTimeout(() => { syncReady = true; }, 8000);   /* ohne Netz trotzdem weiter */
+  syncInit().then(() => { syncReady = true; if (S.unlocked) askName(() => processEvents()); });
 }
 </script>
