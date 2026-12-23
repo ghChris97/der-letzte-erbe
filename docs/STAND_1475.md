@@ -100,7 +100,7 @@ Fünfmal auf die Uhrzeit oben links tippen, PIN **1432**: Ereignisse auslösen, 
 
 ## 4. Spielablauf und Lösungen
 
-**Start:** Push-Nachricht → Vorspann (Szene mit Sprecher) → Seidls Sprachnachricht (Code fürs Handy) → Tatort mit 5 Spuren → Team eintragen → Sperrbildschirm, Code **1475** → „Wer ist wer“ (Vernehmungen freiwillig) → Anruf von Unbekannt.
+**Start:** Namen und Team eintragen, Team abschließen → auf allen Handys: Push-Nachricht → Vorspann (Szene mit Sprecher) → Seidls Sprachnachricht (Code fürs Handy) → Tatort mit 3 Spuren → Abbild wird übertragen → Sperrbildschirm, Code **1475** → „Wer ist wer“ (Vernehmungen freiwillig) → Anruf von Unbekannt.
 
 | # | Station | Koordinaten | Rätsel | Lösung |
 |---|---|---|---|---|
